@@ -129,12 +129,12 @@
   .gate-card h1 { margin: 14px 0 8px; font-family: Georgia, serif; font-size: 24px; }
   .gate-sub { margin: 0 0 18px; font-size: 13px; color: #a1a1aa; }
   .gate-inputs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
-  .gate-inputs input {
+  .gate-inputs input, .gate-inputs select {
     padding: 10px 14px; border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     background: #121016; color: #fff; font-size: 13px; outline: none;
   }
-  .gate-inputs input:focus { border-color: #ffe97d; }
+  .gate-inputs input:focus, .gate-inputs select:focus { border-color: #ffe97d; }
   .meter {
     height: 8px; border-radius: 999px; overflow: hidden;
     background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08);
@@ -146,7 +146,7 @@
   }
   .gate-status { margin-top: 12px; min-height: 20px; font-size: 12.5px; color: #ffe97d; }
   .gate-status.denied { color: #f87171; }
-  .gate-actions { margin-top: 16px; display: flex; justify-content: center; gap: 8px; }
+  .gate-actions { margin-top: 14px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 
   /* Header */
   .header-bar {
@@ -357,16 +357,21 @@
   <div class="gate-card">
     <div class="gate-badge">⚡ Sheet Approval Gate</div>
     <h1>Promit Literature Studio</h1>
-    <p class="gate-sub">Enter your approved Name and Email from the Users sheet.</p>
-    <div class="gate-inputs">
-      <input id="gate-name" type="text" placeholder="Your Name (exact match)" autocomplete="name" />
-      <input id="gate-email" type="email" placeholder="Your Email (exact match)" autocomplete="email" />
-    </div>
+    <p class="gate-sub">Submit your info to log in Users, or check your approval status.</p>
+    <form id="gate-form" class="gate-inputs">
+      <input id="gate-name" type="text" placeholder="Your Name" autocomplete="name" required />
+      <input id="gate-email" type="email" placeholder="Your Email" autocomplete="email" required />
+      <select id="gate-role">
+        <option value="Student">Student</option>
+        <option value="Owner">Owner</option>
+      </select>
+      <div class="gate-actions">
+        <button id="submit-request-btn" class="btn btn-nav" type="submit">Request / Check</button>
+        <button id="retry-auth-btn" class="btn btn-cheat" type="button">Check Status</button>
+      </div>
+    </form>
     <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
     <div id="gate-status" class="gate-status">Waiting for verification...</div>
-    <div class="gate-actions">
-      <button id="retry-auth-btn" class="btn btn-nav" type="button">Verify Approval</button>
-    </div>
   </div>
 </div>
 
@@ -508,15 +513,18 @@
 
 <script>
 (() => {
-  // PASTE YOUR APPS SCRIPT WEB APP (/exec) URL HERE (leave "" if hosted inside Apps Script)
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx2BtJ3XYOlvcjqhhTH0xIKsRTkE1hAGj09sQO3H1PtrEqTX0LLL6Ftz3dOESri7DLwsg/exec";
+  // PASTE YOUR DEPLOYED APPS SCRIPT WEB APP (/exec) URL HERE
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyg8iGudtTPDBrvY_aGprjTKoZmvG5wY6uxK3-u049NiHnQ9Hu5Io77RW5R2IRQMT_wrA/exec";
 
   const gateScreen = document.getElementById("gate-screen");
   const studioApp = document.getElementById("studio-app");
   const meterFill = document.getElementById("meter-fill");
   const gateStatus = document.getElementById("gate-status");
+  const gateForm = document.getElementById("gate-form");
   const gateNameInput = document.getElementById("gate-name");
   const gateEmailInput = document.getElementById("gate-email");
+  const gateRoleInput = document.getElementById("gate-role");
+  const submitBtn = document.getElementById("submit-request-btn");
   const retryBtn = document.getElementById("retry-auth-btn");
   const shockwave = document.getElementById("shockwave");
   const flash = document.getElementById("flash");
@@ -611,63 +619,107 @@
   }
   auraLoop();
 
-  function handleApprovalResult(res) {
-    retryBtn.disabled = false;
-    if (res && res.ok) {
+  function applySheetStatus(email, status) {
+    const cleanStatus = String(status || "Pending").trim();
+    if (cleanStatus.toLowerCase() === "approved") {
+      gateStatus.classList.remove("denied");
       charging = true;
       charge = 0.08;
       gateScreen.classList.add("charging", "shake");
-    } else {
-      gateStatus.classList.add("denied");
-      gateStatus.textContent = `Access Denied (${res ? res.email : "Unknown"}): ${res ? res.reason : "Not approved."}`;
-    }
-  }
-
-  function runApprovalCheck() {
-    const name = (gateNameInput?.value || "").trim();
-    const email = (gateEmailInput?.value || "").trim();
-
-    gateStatus.classList.remove("denied");
-    if (!name || !email) {
-      gateStatus.classList.add("denied");
-      gateStatus.textContent = "Please enter both Name and Email.";
       return;
     }
 
+    gateStatus.classList.add("denied");
+    if (cleanStatus.toLowerCase() === "notfound") {
+      gateStatus.textContent = `${email} is not in Users yet. Submit the form to add as Pending.`;
+    } else {
+      gateStatus.textContent = `Status for ${email}: ${cleanStatus}. Set Status to Approved in Users.`;
+    }
+  }
+
+  async function postUserRequest(payload) {
+    const res = await fetch(APPS_SCRIPT_URL.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  }
+
+  async function getUserStatus(email) {
+    const url = `${APPS_SCRIPT_URL.trim()}?email=${encodeURIComponent(email)}`;
+    const res = await fetch(url, { method: "GET" });
+    return res.json();
+  }
+
+  gateForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = (gateNameInput.value || "").trim();
+    const email = (gateEmailInput.value || "").trim().toLowerCase();
+    const role = (gateRoleInput.value || "Student").trim();
+
+    if (!APPS_SCRIPT_URL.trim()) {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = "Paste your Apps Script /exec URL into APPS_SCRIPT_URL first.";
+      return;
+    }
+
+    submitBtn.disabled = true;
     retryBtn.disabled = true;
-    gateStatus.textContent = "Checking Users sheet...";
+    gateStatus.classList.remove("denied");
+    gateStatus.textContent = "Sending to Users sheet...";
 
-    const cleanUrl = APPS_SCRIPT_URL.trim();
-    if (cleanUrl) {
-      const qs = `action=checkApproval&name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}`;
-      fetch(`${cleanUrl}?${qs}`, { method: "GET" })
-        .then(r => r.json())
-        .then(handleApprovalResult)
-        .catch(err => {
-          retryBtn.disabled = false;
-          gateStatus.classList.add("denied");
-          gateStatus.textContent = "URL fetch failed (CORS/auth): " + (err && err.message ? err.message : String(err));
-        });
+    try {
+      const data = await postUserRequest({ name, email, role });
+      if (!data.ok) {
+        gateStatus.classList.add("denied");
+        gateStatus.textContent = data.error || "Could not submit request.";
+        return;
+      }
+      applySheetStatus(email, data.status);
+    } catch (err) {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = "Request failed: " + (err && err.message ? err.message : String(err));
+    } finally {
+      submitBtn.disabled = false;
+      retryBtn.disabled = false;
+    }
+  });
+
+  retryBtn.addEventListener("click", async () => {
+    const email = (gateEmailInput.value || "").trim().toLowerCase();
+    if (!email) {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = "Enter your Email first to check status.";
+      return;
+    }
+    if (!APPS_SCRIPT_URL.trim()) {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = "Paste your Apps Script /exec URL into APPS_SCRIPT_URL first.";
       return;
     }
 
-    if (window.google && google.script && google.script.run) {
-      google.script.run
-        .withSuccessHandler(handleApprovalResult)
-        .withFailureHandler(err => {
-          retryBtn.disabled = false;
-          gateStatus.classList.add("denied");
-          gateStatus.textContent = "Server error: " + (err && err.message ? err.message : String(err));
-        })
-        .checkApproval(name, email);
-    } else {
-      retryBtn.disabled = false;
+    submitBtn.disabled = true;
+    retryBtn.disabled = true;
+    gateStatus.classList.remove("denied");
+    gateStatus.textContent = "Checking approval status...";
+
+    try {
+      const data = await getUserStatus(email);
+      if (!data.ok) {
+        gateStatus.classList.add("denied");
+        gateStatus.textContent = "Could not check status.";
+        return;
+      }
+      applySheetStatus(email, data.status);
+    } catch (err) {
       gateStatus.classList.add("denied");
-      gateStatus.textContent = "Paste APPS_SCRIPT_URL or deploy via Google Apps Script Web App.";
+      gateStatus.textContent = "Check failed: " + (err && err.message ? err.message : String(err));
+    } finally {
+      submitBtn.disabled = false;
+      retryBtn.disabled = false;
     }
-  }
-  retryBtn.addEventListener("click", runApprovalCheck);
-  gateEmailInput.addEventListener("keydown", e => { if (e.key === "Enter") runApprovalCheck(); });
+  });
 
   // --- Literature Studio ---
   if (window.pdfjsLib) {
