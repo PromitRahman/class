@@ -128,6 +128,13 @@
   }
   .gate-card h1 { margin: 14px 0 8px; font-family: Georgia, serif; font-size: 24px; }
   .gate-sub { margin: 0 0 18px; font-size: 13px; color: #a1a1aa; }
+  .gate-inputs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .gate-inputs input {
+    padding: 10px 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #121016; color: #fff; font-size: 13px; outline: none;
+  }
+  .gate-inputs input:focus { border-color: #ffe97d; }
   .meter {
     height: 8px; border-radius: 999px; overflow: hidden;
     background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08);
@@ -350,11 +357,15 @@
   <div class="gate-card">
     <div class="gate-badge">⚡ Sheet Approval Gate</div>
     <h1>Promit Literature Studio</h1>
-    <p class="gate-sub">Checking your Google account against the Users approval sheet...</p>
+    <p class="gate-sub">Enter your approved Name and Email from the Users sheet.</p>
+    <div class="gate-inputs">
+      <input id="gate-name" type="text" placeholder="Your Name (exact match)" autocomplete="name" />
+      <input id="gate-email" type="email" placeholder="Your Email (exact match)" autocomplete="email" />
+    </div>
     <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
-    <div id="gate-status" class="gate-status">Verifying authorization...</div>
+    <div id="gate-status" class="gate-status">Waiting for verification...</div>
     <div class="gate-actions">
-      <button id="retry-auth-btn" class="btn btn-nav hidden" type="button">Recheck Approval</button>
+      <button id="retry-auth-btn" class="btn btn-nav" type="button">Verify Approval</button>
     </div>
   </div>
 </div>
@@ -498,12 +509,14 @@
 <script>
 (() => {
   // PASTE YOUR APPS SCRIPT WEB APP (/exec) URL HERE (leave "" if hosted inside Apps Script)
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwIwCLKpQugNatcAVghuyoDljCPJvDJjKHyurTI0CONeBJlZ_JWqB5HBmub6-T0uFSW2Q/exec";
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx2BtJ3XYOlvcjqhhTH0xIKsRTkE1hAGj09sQO3H1PtrEqTX0LLL6Ftz3dOESri7DLwsg/exec";
 
   const gateScreen = document.getElementById("gate-screen");
   const studioApp = document.getElementById("studio-app");
   const meterFill = document.getElementById("meter-fill");
   const gateStatus = document.getElementById("gate-status");
+  const gateNameInput = document.getElementById("gate-name");
+  const gateEmailInput = document.getElementById("gate-email");
   const retryBtn = document.getElementById("retry-auth-btn");
   const shockwave = document.getElementById("shockwave");
   const flash = document.getElementById("flash");
@@ -599,6 +612,7 @@
   auraLoop();
 
   function handleApprovalResult(res) {
+    retryBtn.disabled = false;
     if (res && res.ok) {
       charging = true;
       charge = 0.08;
@@ -606,24 +620,33 @@
     } else {
       gateStatus.classList.add("denied");
       gateStatus.textContent = `Access Denied (${res ? res.email : "Unknown"}): ${res ? res.reason : "Not approved."}`;
-      retryBtn.classList.remove("hidden");
     }
   }
 
   function runApprovalCheck() {
-    retryBtn.classList.add("hidden");
+    const name = (gateNameInput?.value || "").trim();
+    const email = (gateEmailInput?.value || "").trim();
+
     gateStatus.classList.remove("denied");
+    if (!name || !email) {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = "Please enter both Name and Email.";
+      return;
+    }
+
+    retryBtn.disabled = true;
     gateStatus.textContent = "Checking Users sheet...";
 
     const cleanUrl = APPS_SCRIPT_URL.trim();
     if (cleanUrl) {
-      fetch(`${cleanUrl}?action=checkApproval`, { method: "GET" })
+      const qs = `action=checkApproval&name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}`;
+      fetch(`${cleanUrl}?${qs}`, { method: "GET" })
         .then(r => r.json())
         .then(handleApprovalResult)
         .catch(err => {
+          retryBtn.disabled = false;
           gateStatus.classList.add("denied");
           gateStatus.textContent = "URL fetch failed (CORS/auth): " + (err && err.message ? err.message : String(err));
-          retryBtn.classList.remove("hidden");
         });
       return;
     }
@@ -632,19 +655,19 @@
       google.script.run
         .withSuccessHandler(handleApprovalResult)
         .withFailureHandler(err => {
+          retryBtn.disabled = false;
           gateStatus.classList.add("denied");
           gateStatus.textContent = "Server error: " + (err && err.message ? err.message : String(err));
-          retryBtn.classList.remove("hidden");
         })
-        .checkApproval();
+        .checkApproval(name, email);
     } else {
+      retryBtn.disabled = false;
       gateStatus.classList.add("denied");
       gateStatus.textContent = "Paste APPS_SCRIPT_URL or deploy via Google Apps Script Web App.";
-      retryBtn.classList.remove("hidden");
     }
   }
   retryBtn.addEventListener("click", runApprovalCheck);
-  runApprovalCheck();
+  gateEmailInput.addEventListener("keydown", e => { if (e.key === "Enter") runApprovalCheck(); });
 
   // --- Literature Studio ---
   if (window.pdfjsLib) {
