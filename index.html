@@ -10,46 +10,55 @@
   :root {
     --header-bg: #121212;
     --accent: #EC5900;
-    --toolbar-bg: #222222;
-    --nav-btn-bg: #333333;
-    --danger-btn-bg: #5C2323;
+    --accent-soft: rgba(236, 89, 0, 0.16);
+    --toolbar-bg: #1F1F23;
+    --nav-btn-bg: #323238;
+    --danger-btn-bg: #6B2626;
     --green-btn: #1E6B3B;
     --vocab-btn: #6D382B;
     --cheat-btn: #8B4A38;
 
     --ws-bg: #EFECE6;
-    --bar-bg: #E4E0D8;
-    --bar-fg: #333333;
-    --sep-bg: #C8C3B8;
+    --bar-bg: #E5E0D7;
+    --bar-fg: #2B2825;
+    --sep-bg: rgba(43, 40, 37, 0.16);
     --stage-bg: #EAE6DF;
     --text-bg: #FAFAF9;
     --board-bg: #FAFAF9;
     --drawer-bg: #F8F7F4;
-    --sub-bar-bg: #E8E4DD;
+    --sub-bar-bg: #ECE7DE;
     --placeholder-fg: #6B665E;
     --wn-fg: #52525B;
-    --border-col: #C8C3B8;
+    --border-col: rgba(24, 24, 27, 0.13);
+    --border-strong: rgba(24, 24, 27, 0.22);
     --en-fg: #18181B;
     --bn-fg: #1E6B3B;
     --idle-btn-bg: #FFFFFF;
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.12);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
 
   body.dark {
-    --ws-bg: #121214;
-    --bar-bg: #1E1E22;
+    --ws-bg: #111114;
+    --bar-bg: #1C1C21;
     --bar-fg: #E4E4E7;
-    --sep-bg: #323238;
-    --stage-bg: #18181B;
+    --sep-bg: rgba(255, 255, 255, 0.14);
+    --stage-bg: #17171B;
     --text-bg: #141417;
     --board-bg: #141417;
-    --drawer-bg: #19191D;
-    --sub-bar-bg: #1E1E22;
+    --drawer-bg: #18181C;
+    --sub-bar-bg: #202026;
     --placeholder-fg: #A1A1AA;
     --wn-fg: #A1A1AA;
-    --border-col: #323238;
+    --border-col: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
     --en-fg: #F4F4F5;
     --bn-fg: #4ADE80;
-    --idle-btn-bg: #27272A;
+    --idle-btn-bg: #26262C;
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.5);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
 
   * { box-sizing: border-box; }
@@ -59,196 +68,316 @@
     background: var(--ws-bg); color: var(--bar-fg);
   }
   .app { display: flex; flex-direction: column; height: 100vh; }
+  .app.locked { filter: blur(8px); pointer-events: none; user-select: none; }
+
+  /* Power Recharge OTP Gate */
+  #gate-screen {
+    position: fixed; inset: 0; z-index: 1200;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(circle at 50% 55%, rgba(255, 174, 0, 0.16), transparent 52%),
+      radial-gradient(circle at 50% 100%, rgba(236, 89, 0, 0.22), transparent 48%),
+      #09080c;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  #gate-screen.unlocked { opacity: 0; transform: scale(1.06); pointer-events: none; }
+  #aura-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .shockwave {
+    position: absolute; width: 120px; height: 120px; border-radius: 999px;
+    border: 3px solid #ffe97d;
+    box-shadow: 0 0 36px #ffae00, inset 0 0 24px #ffae00;
+    opacity: 0; transform: scale(0.4); pointer-events: none;
+  }
+  .shockwave.burst { animation: shock 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  @keyframes shock {
+    0% { opacity: 1; transform: scale(0.45); }
+    100% { opacity: 0; transform: scale(6.5); }
+  }
+  .flash-overlay {
+    position: fixed; inset: 0; z-index: 1300; pointer-events: none;
+    background: radial-gradient(circle, #ffffff 0%, #ffe97d 45%, transparent 80%);
+    opacity: 0;
+  }
+  .flash-overlay.go { animation: flash 0.55s ease-out forwards; }
+  @keyframes flash {
+    0% { opacity: 0.95; }
+    100% { opacity: 0; }
+  }
+  .gate-card {
+    position: relative; z-index: 2;
+    width: min(430px, 92vw); padding: 32px 28px; border-radius: 24px;
+    background: rgba(20, 18, 24, 0.88);
+    border: 1.5px solid rgba(255, 196, 61, 0.3);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(12px); text-align: center; color: #fafaf9;
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .charging .gate-card {
+    border-color: #ffe97d;
+    box-shadow: 0 0 42px rgba(255, 174, 0, 0.45), 0 0 90px rgba(236, 89, 0, 0.3);
+  }
+  .shake { animation: shake 0.14s infinite; }
+  @keyframes shake {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-4px, 2px); }
+    50% { transform: translate(4px, -2px); }
+    75% { transform: translate(-2px, -3px); }
+    100% { transform: translate(2px, 2px); }
+  }
+  .gate-badge {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #ffe97d; background: rgba(255, 174, 0, 0.12);
+    border: 1px solid rgba(255, 174, 0, 0.35);
+  }
+  .gate-card h1 { margin: 14px 0 6px; font-family: Georgia, serif; font-size: 24px; }
+  .gate-sub { margin: 0 0 20px; font-size: 13px; color: #a1a1aa; }
+  .pass-row { display: flex; gap: 8px; }
+  .pass-row input {
+    flex: 1; padding: 13px 16px; border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    background: rgba(0, 0, 0, 0.45); color: #fff;
+    font-size: 16px; letter-spacing: 0.22em; text-align: center; outline: none;
+  }
+  .pass-row input:focus { border-color: #ffae00; box-shadow: 0 0 0 3px rgba(255, 174, 0, 0.2); }
+  .power-btn {
+    padding: 13px 20px; border-radius: 999px; border: none; cursor: pointer;
+    font-weight: 700; font-size: 13px; color: #141008;
+    background: linear-gradient(135deg, #ffe97d 0%, #ffae00 55%, #ec5900 100%);
+    box-shadow: 0 8px 24px rgba(236, 89, 0, 0.35);
+  }
+  .power-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  .meter {
+    margin-top: 16px; height: 8px; border-radius: 999px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .meter-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ec5900, #ffae00, #ffe97d);
+    box-shadow: 0 0 16px #ffae00; transition: width 0.08s linear;
+  }
+  .gate-status { margin-top: 10px; min-height: 18px; font-size: 12px; color: #ffe97d; }
 
   /* Header */
   .header-bar {
-    height: 52px; background: var(--header-bg); color: #FAFAF9;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 16px; flex-shrink: 0;
+    height: 56px;
+    background: linear-gradient(180deg, #161618 0%, var(--header-bg) 100%);
+    color: #FAFAF9; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; flex-shrink: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
-  .brand { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; font-weight: bold; }
-  .brand-star { color: var(--accent); font-size: 19px; }
-  .brand-title { font-size: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: Georgia, serif; font-weight: bold; }
+  .brand-star {
+    width: 30px; height: 30px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent); font-size: 16px;
+    border: 1px solid rgba(236, 89, 0, 0.35);
+  }
+  .brand-title { font-size: 16px; letter-spacing: 0.2px; }
   .dark-btn {
-    background: #262626; color: #FFFFFF; border: none; border-radius: 3px;
-    padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+    background: #25252A; color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 12px;
+    cursor: pointer; transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+    box-shadow: var(--shadow-sm);
   }
-  .accent-line { height: 2px; background: var(--accent); flex-shrink: 0; }
+  .dark-btn:hover { background: #303037; border-color: rgba(236, 89, 0, 0.5); transform: translateY(-1px); }
+  .accent-line {
+    height: 3px; background: linear-gradient(90deg, #EC5900 0%, #FF8A3D 50%, #8B4A38 100%);
+    flex-shrink: 0;
+  }
 
   /* Main Toolbar */
   .toolbar {
-    height: 48px; background: var(--toolbar-bg); color: #D4D4D8;
+    min-height: 52px; background: var(--toolbar-bg); color: #D4D4D8;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; gap: 8px; flex-shrink: 0; overflow-x: auto;
+    padding: 6px 14px; gap: 10px; flex-shrink: 0; overflow-x: auto;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
-  .tb-left, .tb-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .tb-left, .tb-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .btn {
-    border: none; border-radius: 2px; color: #FFFFFF; font-weight: 700;
-    font-size: 12px; padding: 5px 10px; cursor: pointer; white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px;
+    color: #FFFFFF; font-weight: 700; font-size: 12px; padding: 6px 13px;
+    cursor: pointer; white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.16s ease;
   }
-  .btn:hover { filter: brightness(1.1); }
-  .btn-nav { background: var(--nav-btn-bg); }
-  .btn-del { background: var(--danger-btn-bg); margin-left: 4px; }
-  .btn-cheat { background: var(--cheat-btn); padding: 5px 12px; }
-  .btn-vocab { background: var(--vocab-btn); padding: 5px 12px; }
-  .btn-board { background: var(--green-btn); padding: 5px 12px; }
-  .page-label { font-size: 12px; color: #D4D4D8; padding: 0 8px; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.09); transform: translateY(-1px); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24); }
+  .btn:active { transform: translateY(0); }
+  .btn-nav { background: linear-gradient(180deg, #3A3A42 0%, var(--nav-btn-bg) 100%); }
+  .btn-del { background: linear-gradient(180deg, #7D2D2D 0%, var(--danger-btn-bg) 100%); margin-left: 2px; }
+  .btn-cheat { background: linear-gradient(180deg, #9C5541 0%, var(--cheat-btn) 100%); padding: 6px 15px; }
+  .btn-vocab { background: linear-gradient(180deg, #7E4334 0%, var(--vocab-btn) 100%); padding: 6px 15px; }
+  .btn-board { background: linear-gradient(180deg, #257F47 0%, var(--green-btn) 100%); padding: 6px 15px; }
+  .page-label {
+    font-size: 12px; color: #E4E4E7; background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 999px;
+    padding: 5px 12px; white-space: nowrap;
+  }
 
   /* Control Bar */
   .control-bar {
-    height: 42px; background: var(--bar-bg); color: var(--bar-fg);
+    min-height: 46px; background: var(--bar-bg); color: var(--bar-fg);
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 10px; gap: 8px; flex-shrink: 0; overflow-x: auto;
+    padding: 6px 12px; gap: 10px; flex-shrink: 0; overflow-x: auto;
+    border-bottom: 1px solid var(--border-col); box-shadow: var(--shadow-inset);
   }
-  .cb-left, .cb-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .cb-label { font-size: 11px; font-weight: 700; color: var(--bar-fg); margin: 0 2px; }
-  .sep { width: 2px; height: 22px; background: var(--sep-bg); margin: 0 6px; }
+  .cb-left, .cb-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .cb-label { font-size: 11px; font-weight: 700; color: var(--bar-fg); margin: 0 3px; opacity: 0.88; }
+  .sep { width: 1.5px; height: 22px; background: var(--sep-bg); margin: 0 6px; border-radius: 999px; }
   .ink-btn {
-    width: 52px; padding: 4px 0; font-size: 11px; font-weight: 700;
-    border: 0 solid #FFFFFF; cursor: pointer;
+    min-width: 56px; padding: 5px 10px; font-size: 11px; font-weight: 700;
+    border-radius: 999px; border: 1.5px solid rgba(0, 0, 0, 0.14);
+    cursor: pointer; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
   }
-  .ink-btn.active { border: 2px solid #18181B; }
-  body.dark .ink-btn.active { border: 2px solid #FFFFFF; }
+  .ink-btn:hover { transform: translateY(-1px); }
+  .ink-btn.active { border: 2px solid #EC5900; box-shadow: 0 0 0 2px rgba(236, 89, 0, 0.25); }
   .mini-btn {
-    background: #FFFFFF; color: #222222; border: none; padding: 3px 7px;
-    font-size: 11px; font-weight: 700; cursor: pointer;
+    background: var(--idle-btn-bg); color: var(--bar-fg);
+    border: 1px solid var(--border-strong); border-radius: 999px;
+    padding: 4px 10px; font-size: 11px; font-weight: 700;
+    cursor: pointer; box-shadow: var(--shadow-sm);
   }
   .mode-btn {
-    border: none; padding: 4px 8px; font-size: 11px; font-weight: 700;
-    cursor: pointer; background: var(--idle-btn-bg);
+    border: 1px solid var(--border-strong); border-radius: 999px;
+    padding: 5px 11px; font-size: 11px; font-weight: 700;
+    cursor: pointer; background: var(--idle-btn-bg); box-shadow: var(--shadow-sm);
   }
-  .mode-btn.active-hl { background: #FEF08A; color: #18181B !important; border: 1px solid #18181B; }
-  .mode-btn.active-ul { background: #FEE2E2; color: #DC2626 !important; border: 1px solid #DC2626; }
-  .mode-btn.active-tr { background: #DCFCE7; color: #1E6B3B !important; border: 1px solid #1E6B3B; }
-  .mode-btn.active-wiki { background: #DBEAFE; color: #1D4ED8 !important; border: 1px solid #1D4ED8; }
-  .clear-marks-btn { background: #D6D1C7; color: #222222; }
-  .export-btn { background: var(--green-btn); color: #FFFFFF; }
+  .mode-btn.active-hl { background: #FEF08A; color: #18181B !important; border-color: #CA8A04; }
+  .mode-btn.active-ul { background: #FEE2E2; color: #DC2626 !important; border-color: #DC2626; }
+  .mode-btn.active-tr { background: #DCFCE7; color: #1E6B3B !important; border-color: #1E6B3B; }
+  .mode-btn.active-wiki { background: #DBEAFE; color: #1D4ED8 !important; border-color: #1D4ED8; }
+  .clear-marks-btn { background: #DDD7CC; color: #222222; border-color: var(--border-strong); }
+  body.dark .clear-marks-btn { background: #2D2D35; color: #E4E4E7; }
+  .export-btn { background: linear-gradient(180deg, #257F47 0%, var(--green-btn) 100%); color: #FFFFFF; }
 
   /* Workspace */
   .workspace {
     flex: 1; display: flex; flex-direction: column;
-    background: var(--ws-bg); padding: 12px; gap: 12px; min-height: 0;
+    background: radial-gradient(circle at top left, rgba(236, 89, 0, 0.05), transparent 45%), var(--ws-bg);
+    padding: 14px; gap: 14px; min-height: 0;
   }
-  .upper-area {
-    flex: 1; display: flex; gap: 10px; min-height: 0;
-  }
-
-  /* Stage */
+  .upper-area { flex: 1; display: flex; gap: 12px; min-height: 0; }
   .stage-container {
-    flex: 1; background: var(--stage-bg); border: 1px solid var(--border-col);
-    display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0;
+    flex: 1; background: var(--stage-bg); border: 1.5px solid var(--border-strong);
+    border-radius: 18px; display: flex; flex-direction: column; position: relative;
+    min-width: 0; min-height: 0; overflow: hidden; box-shadow: var(--shadow-md), var(--shadow-inset);
   }
   .blank-stage {
     flex: 1; display: flex; align-items: center; justify-content: center;
-    text-align: center; cursor: pointer; padding: 24px;
+    text-align: center; cursor: pointer; padding: 28px;
     font-family: Georgia, serif; font-size: 18px; color: var(--placeholder-fg);
-    line-height: 1.7; user-select: none;
+    line-height: 1.75; user-select: none; border: 2px dashed var(--border-strong);
+    margin: 14px; border-radius: 14px;
   }
+  .blank-stage:hover { border-color: var(--accent); background: var(--accent-soft); }
   .reader-text {
     flex: 1; overflow-y: auto; background: var(--text-bg);
-    font-family: Georgia, serif; font-size: 18px; line-height: 1.75;
-    padding: 20px 24px; white-space: pre-wrap; word-wrap: break-word;
-    cursor: text; outline: none;
+    font-family: Georgia, serif; font-size: 18px; line-height: 1.8;
+    padding: 24px 28px; white-space: pre-wrap; word-wrap: break-word; cursor: text; outline: none;
   }
-  .reader-text .hl { background: #FEF08A; color: #18181B; border-radius: 2px; padding: 0 1px; }
-  .reader-text .ul { text-decoration: underline; text-decoration-color: #DC2626; text-decoration-thickness: 2px; }
+  .reader-text .hl { background: #FEF08A; color: #18181B; border-radius: 5px; padding: 1px 3px; }
+  .reader-text .ul { text-decoration: underline; text-decoration-color: #DC2626; text-decoration-thickness: 2.5px; text-underline-offset: 3px; }
   .image-stage {
     flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center;
-    background: var(--stage-bg); padding: 12px;
+    background: var(--stage-bg); padding: 14px;
   }
-  .image-stage img { max-width: none; transform-origin: center center; transition: transform 0.1s; }
-  .video-stage {
-    flex: 1; display: flex; flex-direction: column; background: #141416; min-height: 0;
-  }
+  .image-stage img { max-width: none; border-radius: 12px; box-shadow: var(--shadow-md); transform-origin: center center; }
+  .video-stage { flex: 1; display: flex; flex-direction: column; background: #141416; min-height: 0; }
   .video-stage video { flex: 1; width: 100%; min-height: 0; background: #000; }
   .video-controls {
-    height: 40px; background: #222222; display: flex; align-items: center;
-    gap: 10px; padding: 0 12px; flex-shrink: 0;
+    height: 46px; background: #222226; display: flex; align-items: center;
+    gap: 10px; padding: 0 14px; flex-shrink: 0; border-top: 1px solid rgba(255,255,255,0.08);
   }
   .hidden { display: none !important; }
 
-  /* Side Drawers */
   .drawer {
-    width: 330px; min-width: 280px; background: var(--drawer-bg);
-    border: 1px solid var(--border-col); display: flex; flex-direction: column;
-    min-height: 0; flex-shrink: 0;
+    width: 340px; min-width: 285px; background: var(--drawer-bg);
+    border: 1.5px solid var(--border-strong); border-radius: 18px;
+    display: flex; flex-direction: column; min-height: 0; flex-shrink: 0; overflow: hidden; box-shadow: var(--shadow-md);
   }
-  .drawer-header {
-    height: 40px; display: flex; align-items: center; justify-content: space-between;
-    padding: 0 8px; color: #FFFFFF; flex-shrink: 0;
-  }
-  .drawer-header.cheat { background: #8B4A38; }
-  .drawer-header.vocab { background: #6D382B; }
-  .drawer-header-title { font-family: Georgia, serif; font-weight: 700; font-size: 13px; }
+  .drawer-header { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; color: #FFFFFF; flex-shrink: 0; }
+  .drawer-header.cheat { background: linear-gradient(135deg, #9C5541 0%, #73392A 100%); }
+  .drawer-header.vocab { background: linear-gradient(135deg, #7E4334 0%, #57291E 100%); }
+  .drawer-header-title { font-family: Georgia, serif; font-weight: 700; font-size: 13.5px; }
   .drawer-subbar {
-    height: 38px; background: var(--sub-bar-bg); display: flex;
-    align-items: center; gap: 6px; padding: 0 8px; flex-shrink: 0;
+    min-height: 44px; background: var(--sub-bar-bg); display: flex;
+    align-items: center; gap: 6px; padding: 6px 10px; flex-shrink: 0; border-bottom: 1px solid var(--border-col);
   }
   .drawer-subbar label { font-size: 11px; font-weight: 700; color: var(--bar-fg); }
   .drawer-subbar select, .drawer-subbar input {
-    flex: 1; min-width: 0; padding: 4px 6px; font-family: Georgia, serif;
-    font-size: 12px; border: 1px solid var(--border-col); background: #FFFFFF; color: #18181B;
+    flex: 1; min-width: 0; padding: 6px 10px; font-family: Georgia, serif;
+    font-size: 12px; border-radius: 999px; border: 1px solid var(--border-strong);
+    background: var(--idle-btn-bg); color: var(--en-fg); outline: none;
   }
   .cheat-textarea {
     flex: 1; border: none; outline: none; resize: none;
     background: var(--drawer-bg); color: var(--en-fg);
-    font-family: Georgia, serif; font-size: 14px; line-height: 1.55; padding: 14px;
+    font-family: Georgia, serif; font-size: 14px; line-height: 1.65; padding: 16px;
   }
-  .vocab-list {
-    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
-  }
+  .vocab-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   .vocab-card {
-    background: var(--text-bg); border-left: 4px solid #8B4A38;
-    padding: 10px 12px; border-radius: 3px; border-top: 1px solid var(--border-col);
-    border-right: 1px solid var(--border-col); border-bottom: 1px solid var(--border-col);
+    background: var(--text-bg); border-left: 4px solid #8B4A38; padding: 12px 14px;
+    border-radius: 14px; border-top: 1px solid var(--border-col);
+    border-right: 1px solid var(--border-col); border-bottom: 1px solid var(--border-col); box-shadow: var(--shadow-sm);
   }
   .vocab-en { font-family: Georgia, serif; font-weight: 700; font-size: 15px; color: var(--en-fg); }
-  .vocab-bn { font-family: "Nirmala UI", sans-serif; font-size: 15px; color: var(--bn-fg); margin-top: 3px; }
-  .vocab-def { font-family: Georgia, serif; font-size: 12px; color: var(--wn-fg); margin-top: 5px; line-height: 1.45; }
+  .vocab-bn { font-family: "Nirmala UI", sans-serif; font-size: 15px; color: var(--bn-fg); margin-top: 4px; }
   .wiki-card {
-    margin-top: 8px; padding: 8px; background: var(--stage-bg);
-    border-radius: 4px; display: flex; flex-direction: column; gap: 6px;
+    margin-top: 8px; padding: 10px; background: var(--stage-bg);
+    border: 1px solid var(--border-col); border-radius: 12px; display: flex; flex-direction: column; gap: 8px;
   }
-  .wiki-card img {
-    width: 100%; max-height: 190px; object-fit: contain; background: #0001; border-radius: 3px;
-  }
-  .wiki-meta { font-size: 11px; color: var(--wn-fg); line-height: 1.4; }
-  .wiki-meta a { color: #1D4ED8; text-decoration: none; font-weight: 700; }
+  .wiki-card img { width: 100%; max-height: 195px; object-fit: contain; background: rgba(0, 0, 0, 0.05); border-radius: 10px; }
+  .wiki-meta { font-size: 11.5px; color: var(--wn-fg); line-height: 1.45; }
+  .wiki-meta a { color: #2563EB; text-decoration: none; font-weight: 700; }
 
-  /* Writing Board */
   .board-wrapper {
     height: 0; overflow: hidden; background: var(--bar-bg);
-    border: 0 solid var(--border-col); display: flex; flex-direction: column;
-    transition: height 0.2s ease; flex-shrink: 0;
+    border: 0 solid var(--border-strong); border-radius: 18px;
+    display: flex; flex-direction: column; transition: height 0.22s ease; flex-shrink: 0;
   }
-  .board-wrapper.open { height: 265px; border-width: 1px; }
+  .board-wrapper.open { height: 270px; border-width: 1.5px; box-shadow: var(--shadow-md); }
   .board-bar {
-    height: 32px; background: var(--bar-bg); display: flex;
-    align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0;
+    height: 40px; background: var(--sub-bar-bg); display: flex;
+    align-items: center; justify-content: space-between; padding: 0 14px; flex-shrink: 0; border-bottom: 1px solid var(--border-col);
   }
   .board-title { font-size: 12px; font-weight: 700; color: var(--bar-fg); }
   .board-editor {
     flex: 1; overflow-y: auto; background: var(--board-bg);
-    font-family: Georgia, serif; font-size: 18px; line-height: 1.5;
-    padding: 12px 24px; outline: none; white-space: pre-wrap;
+    font-family: Georgia, serif; font-size: 18px; line-height: 1.6; padding: 14px 24px; outline: none; white-space: pre-wrap;
   }
 
-  /* Modal */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.62); backdrop-filter: blur(4px);
     display: flex; align-items: center; justify-content: center; z-index: 999;
   }
   .modal {
-    background: var(--text-bg); color: var(--en-fg); border: 1px solid var(--border-col);
-    width: 340px; border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--text-bg); color: var(--en-fg); border: 1.5px solid var(--border-strong);
+    width: 350px; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-md);
   }
   .modal h3 { margin: 0; font-family: Georgia, serif; font-size: 16px; }
   .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- Header -->
+<!-- Super Saiyan Power-Recharge OTP Gate -->
+<div id="flash" class="flash-overlay"></div>
+<div id="gate-screen">
+  <canvas id="aura-canvas"></canvas>
+  <div id="shockwave" class="shockwave"></div>
+  <div class="gate-card">
+    <div class="gate-badge">⚡ Solo Access Gate</div>
+    <h1>Promit Literature Studio</h1>
+    <p class="gate-sub">Enter your one-time password to charge up and unlock.</p>
+    <form id="gate-form" class="pass-row">
+      <input id="pass-input" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••••" required />
+      <button id="unlock-btn" class="power-btn" type="submit">Power Up</button>
+    </form>
+    <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
+    <div id="gate-status" class="gate-status"></div>
+  </div>
+</div>
+
+<div id="studio-app" class="app locked">
   <div class="header-bar">
     <div class="brand">
       <span class="brand-star">✦</span>
@@ -258,7 +387,6 @@
   </div>
   <div class="accent-line"></div>
 
-  <!-- Toolbar -->
   <div class="toolbar">
     <div class="tb-left">
       <input id="fileInput" type="file" multiple accept=".txt,.pdf,.html,.htm,.doc,.docx,.png,.jpg,.jpeg,.webp,.bmp,.mp4,.avi,.mov,.mkv,.webm,.m4v" class="hidden" />
@@ -276,7 +404,6 @@
     </div>
   </div>
 
-  <!-- Control Bar -->
   <div class="control-bar">
     <div class="cb-left">
       <span class="cb-label">Ink:</span>
@@ -288,7 +415,7 @@
       <div class="sep"></div>
 
       <button id="fontMinusBtn" class="mini-btn">A-</button>
-      <span id="fontLabel" class="cb-label" style="width:32px;text-align:center;">18pt</span>
+      <span id="fontLabel" class="cb-label" style="width:34px;text-align:center;">18pt</span>
       <button id="fontPlusBtn" class="mini-btn">A+</button>
       <div class="sep"></div>
 
@@ -301,7 +428,7 @@
 
       <span class="cb-label">Img:</span>
       <button id="zoomMinusBtn" class="mini-btn">-</button>
-      <span id="zoomLabel" class="cb-label" style="width:34px;text-align:center;">100%</span>
+      <span id="zoomLabel" class="cb-label" style="width:38px;text-align:center;">100%</span>
       <button id="zoomPlusBtn" class="mini-btn">+</button>
       <button id="zoomFitBtn" class="mini-btn">Fit</button>
     </div>
@@ -311,10 +438,8 @@
     </div>
   </div>
 
-  <!-- Workspace -->
   <div class="workspace">
     <div class="upper-area">
-      <!-- Stage -->
       <div class="stage-container">
         <div id="blankStage" class="blank-stage">
           Blank Stage Ready<br><br>
@@ -322,23 +447,20 @@
           or press Ctrl+V to paste text or an image
         </div>
         <div id="readerText" class="reader-text hidden" tabindex="0"></div>
-        <div id="imageStage" class="image-stage hidden">
-          <img id="stageImg" alt="Loaded Image" />
-        </div>
+        <div id="imageStage" class="image-stage hidden"><img id="stageImg" alt="Loaded Image" /></div>
         <div id="videoStage" class="video-stage hidden">
           <video id="stageVideo" controls></video>
           <div class="video-controls">
-            <button id="playPauseBtn" class="btn" style="background:#EC5900">▶ Play</button>
+            <button id="playPauseBtn" class="btn" style="background:linear-gradient(180deg,#FF6E1A 0%,#EC5900 100%)">▶ Play</button>
             <span id="videoStatus" class="page-label">Ready</span>
           </div>
         </div>
       </div>
 
-      <!-- Cheat Drawer -->
       <div id="cheatDrawer" class="drawer hidden">
         <div class="drawer-header cheat">
-          <button id="loadCheatBtn" class="btn" style="background:#6D382B">📂 Load Cheats</button>
-          <button id="closeCheatBtn" class="btn" style="background:transparent">✕</button>
+          <button id="loadCheatBtn" class="btn" style="background:rgba(0,0,0,0.28);padding:5px 12px">📂 Load Cheats</button>
+          <button id="closeCheatBtn" class="btn" style="background:rgba(0,0,0,0.22);padding:4px 10px">✕</button>
         </div>
         <div class="drawer-subbar">
           <label for="cheatSelect">Topic:</label>
@@ -347,31 +469,29 @@
         <textarea id="cheatTextarea" class="cheat-textarea"></textarea>
       </div>
 
-      <!-- Vocab + Wikipedia Drawer -->
       <div id="vocabDrawer" class="drawer hidden">
         <div class="drawer-header vocab">
           <span class="drawer-header-title">Vocabulary</span>
-          <div style="display:flex;gap:4px;">
-            <button id="copyVocabBtn" class="btn" style="background:#333333;padding:4px 6px">Copy</button>
-            <button id="exportVocabBtn" class="btn" style="background:#1E6B3B;padding:4px 6px">Export</button>
-            <button id="clearVocabBtn" class="btn" style="background:#4A251C;padding:4px 6px">Clear</button>
+          <div style="display:flex;gap:5px;">
+            <button id="copyVocabBtn" class="btn" style="background:rgba(0,0,0,0.32);padding:4px 10px">Copy</button>
+            <button id="exportVocabBtn" class="btn" style="background:#1E6B3B;padding:4px 10px">Export</button>
+            <button id="clearVocabBtn" class="btn" style="background:#6B2626;padding:4px 10px">Clear</button>
           </div>
         </div>
         <div class="drawer-subbar">
           <input id="manualWordInput" type="text" placeholder="Type word or phrase..." />
-          <button id="manualTranslateBtn" class="btn" style="background:#8B4A38;padding:4px 7px">Translate</button>
-          <button id="manualWikiBtn" class="btn" style="background:#1D4ED8;padding:4px 7px" title="Lookup Wikipedia Image">Wiki</button>
+          <button id="manualTranslateBtn" class="btn" style="background:#8B4A38;padding:5px 11px">Translate</button>
+          <button id="manualWikiBtn" class="btn" style="background:#1D4ED8;padding:5px 11px" title="Lookup Wikipedia Image">Wiki</button>
         </div>
         <div id="vocabList" class="vocab-list"></div>
       </div>
     </div>
 
-    <!-- Writing Board -->
     <div id="boardWrapper" class="board-wrapper">
       <div class="board-bar">
         <span class="board-title">Writing Board</span>
         <div style="display:flex;gap:6px;">
-          <button id="clearBoardBtn" class="mini-btn" style="background:#D6D1C7">Clear Board</button>
+          <button id="clearBoardBtn" class="mini-btn" style="background:#DDD7CC;color:#222">Clear Board</button>
           <button id="pasteBoardBtn" class="mini-btn">Paste Text</button>
         </div>
       </div>
@@ -380,7 +500,6 @@
   </div>
 </div>
 
-<!-- Export Format Modal -->
 <div id="exportModal" class="modal-backdrop hidden">
   <div class="modal">
     <h3 id="exportModalTitle">Export File</h3>
@@ -390,46 +509,148 @@
       <button class="btn btn-vocab" data-fmt="xml">XML (.xml)</button>
       <button class="btn btn-cheat" data-fmt="print">PDF (Print)</button>
     </div>
-    <button id="closeExportModal" class="btn" style="background:#5C2323">Cancel</button>
+    <button id="closeExportModal" class="btn" style="background:#6B2626">Cancel</button>
   </div>
 </div>
 
 <script>
 (() => {
+  // --- One-Time Password Gate ---
+  const ONE_TIME_PASSCODE = "78789898";
+  const OTP_USED_KEY = "promit_otp_used_" + ONE_TIME_PASSCODE;
+  const gateScreen = document.getElementById("gate-screen");
+  const studioApp = document.getElementById("studio-app");
+  const gateForm = document.getElementById("gate-form");
+  const passInput = document.getElementById("pass-input");
+  const unlockBtn = document.getElementById("unlock-btn");
+  const meterFill = document.getElementById("meter-fill");
+  const gateStatus = document.getElementById("gate-status");
+  const shockwave = document.getElementById("shockwave");
+  const flash = document.getElementById("flash");
+  const auraCanvas = document.getElementById("aura-canvas");
+  const auraCtx = auraCanvas.getContext("2d");
+
+  let charge = 0, charging = false, unlocked = false, sparks = [];
+  function resizeAura() { auraCanvas.width = window.innerWidth; auraCanvas.height = window.innerHeight; }
+  window.addEventListener("resize", resizeAura);
+  resizeAura();
+
+  function spawnSpark(intensity) {
+    const cx = auraCanvas.width / 2, cy = auraCanvas.height / 2;
+    const spread = Math.min(auraCanvas.width, auraCanvas.height) * 0.42;
+    sparks.push({
+      x: cx + (Math.random() - 0.5) * spread,
+      y: cy + 160 + Math.random() * 90,
+      vy: -(3.5 + Math.random() * 7 * intensity),
+      vx: (Math.random() - 0.5) * 2.2,
+      life: 1, size: 2 + Math.random() * 3.5,
+      color: Math.random() > 0.35 ? "#ffae00" : "#fff3a1"
+    });
+  }
+  function drawLightning(intensity) {
+    const cx = auraCanvas.width / 2, cy = auraCanvas.height / 2;
+    const arcs = Math.floor(2 + intensity * 6);
+    auraCtx.save();
+    auraCtx.strokeStyle = "#fff7b2";
+    auraCtx.shadowColor = "#ffae00";
+    auraCtx.shadowBlur = 18;
+    for (let i = 0; i < arcs; i++) {
+      auraCtx.beginPath();
+      let x = cx + (Math.random() - 0.5) * 260, y = cy + (Math.random() - 0.5) * 220;
+      auraCtx.moveTo(x, y);
+      for (let s = 0; s < 5; s++) {
+        x += (Math.random() - 0.5) * 65;
+        y += (Math.random() - 0.5) * 65;
+        auraCtx.lineTo(x, y);
+      }
+      auraCtx.lineWidth = 1.2 + Math.random() * 1.8;
+      auraCtx.stroke();
+    }
+    auraCtx.restore();
+  }
+  function auraLoop() {
+    auraCtx.clearRect(0, 0, auraCanvas.width, auraCanvas.height);
+    const cx = auraCanvas.width / 2, cy = auraCanvas.height / 2;
+    const auraRadius = 110 + charge * 260;
+    const grad = auraCtx.createRadialGradient(cx, cy, 40, cx, cy, auraRadius);
+    grad.addColorStop(0, `rgba(255, 245, 170, ${0.06 + charge * 0.26})`);
+    grad.addColorStop(0.55, `rgba(255, 174, 0, ${0.05 + charge * 0.28})`);
+    grad.addColorStop(1, "rgba(236, 89, 0, 0)");
+    auraCtx.fillStyle = grad;
+    auraCtx.beginPath();
+    auraCtx.arc(cx, cy, auraRadius, 0, Math.PI * 2);
+    auraCtx.fill();
+
+    if (charging || unlocked) {
+      for (let i = 0; i < 4; i++) spawnSpark(0.5 + charge);
+      if (charge > 0.25) drawLightning(charge);
+    }
+    sparks = sparks.filter(p => p.life > 0);
+    for (const p of sparks) {
+      p.x += p.vx; p.y += p.vy; p.life -= 0.025;
+      auraCtx.globalAlpha = Math.max(0, p.life);
+      auraCtx.fillStyle = p.color;
+      auraCtx.beginPath();
+      auraCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      auraCtx.fill();
+    }
+    auraCtx.globalAlpha = 1;
+
+    if (charging && !unlocked) {
+      charge = Math.min(1, charge + 0.024);
+      meterFill.style.width = Math.round(charge * 100) + "%";
+      gateStatus.textContent = `Charging aura... ${Math.round(charge * 100)}%`;
+      if (charge >= 1) {
+        charging = false; unlocked = true;
+        localStorage.setItem(OTP_USED_KEY, "1");
+        gateScreen.classList.remove("charging", "shake");
+        shockwave.classList.add("burst");
+        flash.classList.add("go");
+        gateStatus.textContent = "Super Saiyan threshold reached — unlocking!";
+        setTimeout(() => {
+          gateScreen.classList.add("unlocked");
+          studioApp.classList.remove("locked");
+        }, 380);
+      }
+    }
+    requestAnimationFrame(auraLoop);
+  }
+  auraLoop();
+
+  gateForm.addEventListener("submit", e => {
+    e.preventDefault();
+    if (charging || unlocked) return;
+    const code = passInput.value.trim();
+    if (code !== ONE_TIME_PASSCODE) {
+      gateStatus.textContent = "Invalid one-time password.";
+      passInput.select();
+      return;
+    }
+    if (localStorage.getItem(OTP_USED_KEY) === "1") {
+      gateStatus.textContent = "This one-time password was already used on this browser.";
+      return;
+    }
+    unlockBtn.disabled = true;
+    charging = true;
+    charge = 0.08;
+    gateScreen.classList.add("charging", "shake");
+  });
+
+  // --- Literature Studio ---
   if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   }
 
-  const COLORS = {
-    Black: "#18181B", White: "#FFFFFF", Rust: "#8B4A38", Green: "#1E6B3B", Blue: "#1D4ED8"
-  };
-
+  const COLORS = { Black: "#18181B", White: "#FFFFFF", Rust: "#8B4A38", Green: "#1E6B3B", Blue: "#1D4ED8" };
   let state = {
-    pages: [],
-    currentIndex: -1,
-    blankActive: true,
-    pageStates: {},
-    undoStack: [],
-    vocabEntries: [],
-    vocabCache: {},
-    cheatSheets: {
-      "Default / Notes": "Type or paste your cheat code here...\n\nTip: Load .txt, .pdf, .html, or .doc/.docx cheat files with 'Load Cheats' above!"
-    },
-    darkMode: false,
-    readerFontSize: 18,
-    boardFontSize: 18,
-    currentColor: "Black",
-    dragMode: "Highlight",
-    zoom: 1.0,
-    cheatOpen: false,
-    vocabOpen: false,
-    boardOpen: false,
-    exportMode: "marked"
+    pages: [], currentIndex: -1, blankActive: true, pageStates: {}, undoStack: [],
+    vocabEntries: [], vocabCache: {},
+    cheatSheets: { "Default / Notes": "Type or paste your cheat code here...\n\nTip: Load .txt, .pdf, .html, or .doc/.docx cheat files with 'Load Cheats' above!" },
+    darkMode: false, readerFontSize: 18, boardFontSize: 18, currentColor: "Black",
+    dragMode: "Highlight", zoom: 1.0, cheatOpen: false, vocabOpen: false, boardOpen: false, exportMode: "marked"
   };
-
   const el = id => document.getElementById(id);
 
-  // --- Theme ---
   function toggleDarkMode() {
     state.darkMode = !state.darkMode;
     document.body.classList.toggle("dark", state.darkMode);
@@ -440,7 +661,6 @@
   }
   el("darkToggleBtn").addEventListener("click", toggleDarkMode);
 
-  // --- Ink Color ---
   function setInkColor(name) {
     state.currentColor = name;
     const hex = COLORS[name];
@@ -448,13 +668,10 @@
     el("readerText").style.color = hex;
     el("boardEditor").style.color = hex;
     const sel = window.getSelection();
-    if (sel && !sel.isCollapsed && el("boardEditor").contains(sel.anchorNode)) {
-      document.execCommand("foreColor", false, hex);
-    }
+    if (sel && !sel.isCollapsed && el("boardEditor").contains(sel.anchorNode)) document.execCommand("foreColor", false, hex);
   }
   document.querySelectorAll(".ink-btn").forEach(b => b.addEventListener("click", () => setInkColor(b.dataset.color)));
 
-  // --- Font Size ---
   function changeFontSize(delta) {
     state.readerFontSize = Math.max(12, Math.min(42, state.readerFontSize + delta));
     state.boardFontSize = Math.max(12, Math.min(40, state.boardFontSize + delta));
@@ -465,7 +682,6 @@
   el("fontMinusBtn").addEventListener("click", () => changeFontSize(-2));
   el("fontPlusBtn").addEventListener("click", () => changeFontSize(2));
 
-  // --- Drag Mode ---
   function setDragMode(mode) {
     state.dragMode = mode;
     document.querySelectorAll(".mode-btn").forEach(b => {
@@ -480,7 +696,6 @@
   }
   document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", () => setDragMode(b.dataset.mode)));
 
-  // --- Image Zoom ---
   function updateZoom(val) {
     state.zoom = Math.max(0.4, Math.min(3.5, Math.round(val * 100) / 100));
     el("stageImg").style.transform = `scale(${state.zoom})`;
@@ -490,68 +705,40 @@
   el("zoomPlusBtn").addEventListener("click", () => updateZoom(state.zoom + 0.2));
   el("zoomFitBtn").addEventListener("click", () => updateZoom(1.0));
 
-  // --- Drawers & Board ---
-  function toggleCheat() {
-    state.cheatOpen = !state.cheatOpen;
-    el("cheatDrawer").classList.toggle("hidden", !state.cheatOpen);
-  }
-  function toggleVocab() {
-    state.vocabOpen = !state.vocabOpen;
-    el("vocabDrawer").classList.toggle("hidden", !state.vocabOpen);
-    if (state.vocabOpen) el("manualWordInput").focus();
-  }
-  function toggleBoard() {
-    state.boardOpen = !state.boardOpen;
-    el("boardWrapper").classList.toggle("open", state.boardOpen);
-    if (state.boardOpen) setTimeout(() => el("boardEditor").focus(), 180);
-  }
+  function toggleCheat() { state.cheatOpen = !state.cheatOpen; el("cheatDrawer").classList.toggle("hidden", !state.cheatOpen); }
+  function toggleVocab() { state.vocabOpen = !state.vocabOpen; el("vocabDrawer").classList.toggle("hidden", !state.vocabOpen); if (state.vocabOpen) el("manualWordInput").focus(); }
+  function toggleBoard() { state.boardOpen = !state.boardOpen; el("boardWrapper").classList.toggle("open", state.boardOpen); if (state.boardOpen) setTimeout(() => el("boardEditor").focus(), 180); }
   el("cheatBtn").addEventListener("click", toggleCheat);
   el("closeCheatBtn").addEventListener("click", toggleCheat);
   el("vocabBtn").addEventListener("click", toggleVocab);
   el("boardBtn").addEventListener("click", toggleBoard);
 
-  // --- Cheat Sheets ---
   function refreshCheatSelect(selectKey) {
-    const sel = el("cheatSelect");
-    sel.innerHTML = "";
-    Object.keys(state.cheatSheets).forEach(k => {
-      const opt = document.createElement("option");
-      opt.value = k; opt.textContent = k;
-      sel.appendChild(opt);
-    });
+    const sel = el("cheatSelect"); sel.innerHTML = "";
+    Object.keys(state.cheatSheets).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; sel.appendChild(o); });
     if (selectKey) sel.value = selectKey;
     el("cheatTextarea").value = state.cheatSheets[sel.value] || "";
   }
   refreshCheatSelect("Default / Notes");
-  el("cheatSelect").addEventListener("change", e => {
-    el("cheatTextarea").value = state.cheatSheets[e.target.value] || "";
-  });
-  el("cheatTextarea").addEventListener("input", () => {
-    state.cheatSheets[el("cheatSelect").value] = el("cheatTextarea").value;
-  });
+  el("cheatSelect").addEventListener("change", e => { el("cheatTextarea").value = state.cheatSheets[e.target.value] || ""; });
+  el("cheatTextarea").addEventListener("input", () => { state.cheatSheets[el("cheatSelect").value] = el("cheatTextarea").value; });
   el("loadCheatBtn").addEventListener("click", () => el("cheatFileInput").click());
   el("cheatFileInput").addEventListener("change", async e => {
     let last = null;
     for (const file of e.target.files) {
       const parsed = await parseFile(file);
-      if (parsed.type === "txt") {
-        const key = file.name.replace(/\.[^.]+$/, "");
-        state.cheatSheets[key] = parsed.content;
-        last = key;
-      }
+      if (parsed.type === "txt") { const key = file.name.replace(/\.[^.]+$/, ""); state.cheatSheets[key] = parsed.content; last = key; }
     }
     if (last) refreshCheatSelect(last);
     e.target.value = "";
   });
 
-  // --- File Parsing ---
   function reflowText(raw) {
     return raw.trim().split(/\n\s*\n/).map(p => p.split(/\r?\n/).map(l => l.trim()).filter(Boolean).join(" ")).join("\n\n");
   }
   async function extractPdfText(file) {
     if (!window.pdfjsLib) throw new Error("pdf.js not loaded");
-    const buf = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
     const out = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
@@ -563,80 +750,48 @@
   }
   async function parseFile(file) {
     const ext = (file.name.split(".").pop() || "").toLowerCase();
-    if (ext === "pdf") {
-      return { type: "txt", title: file.name, content: await extractPdfText(file) };
-    }
+    if (ext === "pdf") return { type: "txt", title: file.name, content: await extractPdfText(file) };
     if (ext === "docx" && window.mammoth) {
-      const buf = await file.arrayBuffer();
-      const res = await mammoth.extractRawText({ arrayBuffer: buf });
+      const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
       return { type: "txt", title: file.name, content: res.value || "(Empty .docx)" };
     }
     if (ext === "html" || ext === "htm") {
-      const raw = await file.text();
-      const doc = new DOMParser().parseFromString(raw, "text/html");
+      const doc = new DOMParser().parseFromString(await file.text(), "text/html");
       doc.querySelectorAll("script,style").forEach(n => n.remove());
       return { type: "txt", title: file.name, content: doc.body.innerText.trim() || "(Empty HTML)" };
     }
-    if (["mp4","avi","mov","mkv","webm","m4v"].includes(ext)) {
-      return { type: "vid", title: file.name, url: URL.createObjectURL(file) };
-    }
-    if (["png","jpg","jpeg","webp","bmp"].includes(ext)) {
-      return { type: "img", title: file.name, url: URL.createObjectURL(file) };
-    }
+    if (["mp4","avi","mov","mkv","webm","m4v"].includes(ext)) return { type: "vid", title: file.name, url: URL.createObjectURL(file) };
+    if (["png","jpg","jpeg","webp","bmp"].includes(ext)) return { type: "img", title: file.name, url: URL.createObjectURL(file) };
     return { type: "txt", title: file.name, content: await file.text() };
   }
 
-  // --- Page Stage Management ---
   function saveCurrentPageState() {
     if (state.blankActive || state.currentIndex < 0) return;
-    state.pageStates[state.currentIndex] = {
-      html: el("readerText").innerHTML,
-      boardHtml: el("boardEditor").innerHTML,
-      color: state.currentColor
-    };
+    state.pageStates[state.currentIndex] = { html: el("readerText").innerHTML, boardHtml: el("boardEditor").innerHTML, color: state.currentColor };
   }
   function hideStages() {
-    el("blankStage").classList.add("hidden");
-    el("readerText").classList.add("hidden");
-    el("imageStage").classList.add("hidden");
-    el("videoStage").classList.add("hidden");
-    el("stageVideo").pause();
+    el("blankStage").classList.add("hidden"); el("readerText").classList.add("hidden");
+    el("imageStage").classList.add("hidden"); el("videoStage").classList.add("hidden"); el("stageVideo").pause();
   }
   function showBlankStage() {
-    saveCurrentPageState();
-    state.blankActive = true;
-    hideStages();
+    saveCurrentPageState(); state.blankActive = true; hideStages();
     el("blankStage").classList.remove("hidden");
     el("pageLabel").textContent = "Blank Stage — Tap to choose file or press Ctrl+V";
   }
   function loadPage(idx) {
     if (idx < 0 || idx >= state.pages.length) return;
-    state.blankActive = false;
-    state.currentIndex = idx;
-    const page = state.pages[idx];
-    const saved = state.pageStates[idx] || {};
-    updateZoom(1.0);
-    hideStages();
+    state.blankActive = false; state.currentIndex = idx;
+    const page = state.pages[idx], saved = state.pageStates[idx] || {};
+    updateZoom(1.0); hideStages();
     el("pageLabel").textContent = `Item ${idx + 1} of ${state.pages.length}  •  ${page.title}`;
-
     if (page.type === "txt") {
       el("readerText").classList.remove("hidden");
-      if (saved.html !== undefined) {
-        el("readerText").innerHTML = saved.html;
-      } else {
-        el("readerText").textContent = reflowText(page.content);
-      }
+      el("readerText").innerHTML = saved.html !== undefined ? saved.html : "";
+      if (saved.html === undefined) el("readerText").textContent = reflowText(page.content);
       el("readerText").style.fontSize = state.readerFontSize + "px";
       el("readerText").style.color = COLORS[saved.color || state.currentColor];
-    } else if (page.type === "img") {
-      el("imageStage").classList.remove("hidden");
-      el("stageImg").src = page.url;
-    } else if (page.type === "vid") {
-      el("videoStage").classList.remove("hidden");
-      el("stageVideo").src = page.url;
-      el("videoStatus").textContent = page.title;
-      el("playPauseBtn").textContent = "▶ Play";
-    }
+    } else if (page.type === "img") { el("imageStage").classList.remove("hidden"); el("stageImg").src = page.url; }
+    else if (page.type === "vid") { el("videoStage").classList.remove("hidden"); el("stageVideo").src = page.url; el("videoStatus").textContent = page.title; el("playPauseBtn").textContent = "▶ Play"; }
     el("boardEditor").innerHTML = saved.boardHtml || "";
   }
 
@@ -644,12 +799,8 @@
   el("blankStage").addEventListener("click", () => el("fileInput").click());
   el("fileInput").addEventListener("change", async e => {
     if (!e.target.files.length) return;
-    saveCurrentPageState();
-    const startIdx = state.pages.length;
-    for (const f of e.target.files) {
-      try { state.pages.push(await parseFile(f)); }
-      catch (err) { alert("File Error: " + err.message); }
-    }
+    saveCurrentPageState(); const startIdx = state.pages.length;
+    for (const f of e.target.files) { try { state.pages.push(await parseFile(f)); } catch (err) { alert("File Error: " + err.message); } }
     if (state.pages.length > startIdx) loadPage(startIdx);
     e.target.value = "";
   });
@@ -668,11 +819,7 @@
     if (state.currentIndex < 0) return;
     state.pages.splice(state.currentIndex, 1);
     const nextStates = {};
-    Object.keys(state.pageStates).forEach(k => {
-      const i = Number(k);
-      if (i < state.currentIndex) nextStates[i] = state.pageStates[k];
-      else if (i > state.currentIndex) nextStates[i - 1] = state.pageStates[k];
-    });
+    Object.keys(state.pageStates).forEach(k => { const i = Number(k); if (i < state.currentIndex) nextStates[i] = state.pageStates[k]; else if (i > state.currentIndex) nextStates[i - 1] = state.pageStates[k]; });
     state.pageStates = nextStates;
     if (!state.pages.length) { state.currentIndex = -1; el("boardEditor").innerHTML = ""; showBlankStage(); }
     else loadPage(Math.min(state.currentIndex, state.pages.length - 1));
@@ -680,29 +827,20 @@
 
   el("playPauseBtn").addEventListener("click", () => {
     const v = el("stageVideo");
-    if (v.paused) { v.play(); el("playPauseBtn").textContent = "⏸ Pause"; }
-    else { v.pause(); el("playPauseBtn").textContent = "▶ Play"; }
+    if (v.paused) { v.play(); el("playPauseBtn").textContent = "⏸ Pause"; } else { v.pause(); el("playPauseBtn").textContent = "▶ Play"; }
   });
 
-  // --- Marking & Undo ---
-  function pushUndo() {
-    state.undoStack.push({ idx: state.currentIndex, html: el("readerText").innerHTML });
-    if (state.undoStack.length > 40) state.undoStack.shift();
-  }
+  function pushUndo() { state.undoStack.push({ idx: state.currentIndex, html: el("readerText").innerHTML }); if (state.undoStack.length > 40) state.undoStack.shift(); }
   function undoMarks() {
     if (!state.undoStack.length) return;
     const snap = state.undoStack.pop();
-    if (snap.idx !== state.currentIndex && snap.idx >= 0 && snap.idx < state.pages.length) {
-      saveCurrentPageState(); loadPage(snap.idx);
-    }
+    if (snap.idx !== state.currentIndex && snap.idx >= 0 && snap.idx < state.pages.length) { saveCurrentPageState(); loadPage(snap.idx); }
     el("readerText").innerHTML = snap.html;
   }
   el("clearMarksBtn").addEventListener("click", () => {
     if (state.blankActive || state.currentIndex < 0) return;
     pushUndo();
-    el("readerText").querySelectorAll(".hl, .ul").forEach(sp => {
-      sp.replaceWith(document.createTextNode(sp.textContent));
-    });
+    el("readerText").querySelectorAll(".hl, .ul").forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent)));
     el("readerText").normalize();
   });
 
@@ -710,261 +848,131 @@
     if (state.blankActive || state.pages[state.currentIndex]?.type !== "txt") return;
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed && el("readerText").contains(sel.anchorNode)) {
-      const text = sel.toString().trim();
-      if (!text) return;
+      const text = sel.toString().trim(); if (!text) return;
       pushUndo();
-      const range = sel.getRangeAt(0);
-      const span = document.createElement("span");
+      const range = sel.getRangeAt(0), span = document.createElement("span");
       span.className = state.dragMode === "Underline" ? "ul" : "hl";
-      try {
-        range.surroundContents(span);
-      } catch {
-        span.textContent = text;
-        range.deleteContents();
-        range.insertNode(span);
-      }
+      try { range.surroundContents(span); } catch { span.textContent = text; range.deleteContents(); range.insertNode(span); }
       sel.removeAllRanges();
-      if (state.dragMode === "Translate") {
-        if (!state.vocabOpen) toggleVocab();
-        translateAndAdd(text, text.includes(" "));
-      } else if (state.dragMode === "Wiki") {
-        if (!state.vocabOpen) toggleVocab();
-        fetchWikiAndAdd(text);
-      }
+      if (state.dragMode === "Translate") { if (!state.vocabOpen) toggleVocab(); translateAndAdd(text, text.includes(" ")); }
+      else if (state.dragMode === "Wiki") { if (!state.vocabOpen) toggleVocab(); fetchWikiAndAdd(text); }
       return;
     }
-
-    // Click existing mark to erase
     const target = e.target;
     if (target.classList && (target.classList.contains("hl") || target.classList.contains("ul"))) {
-      pushUndo();
-      target.replaceWith(document.createTextNode(target.textContent));
-      el("readerText").normalize();
-      return;
+      pushUndo(); target.replaceWith(document.createTextNode(target.textContent)); el("readerText").normalize(); return;
     }
-
-    // Click single word
     if (document.caretRangeFromPoint) {
       const cr = document.caretRangeFromPoint(e.clientX, e.clientY);
       if (cr && cr.startContainer.nodeType === 3) {
-        const txt = cr.startContainer.textContent;
-        const pos = cr.startOffset;
+        const txt = cr.startContainer.textContent, pos = cr.startOffset;
         let s = pos, end = pos;
         while (s > 0 && /[A-Za-z'-]/.test(txt[s - 1])) s--;
         while (end < txt.length && /[A-Za-z'-]/.test(txt[end])) end++;
         const word = txt.slice(s, end).replace(/^['-]+|['-]+$/g, "");
         if (word) {
           pushUndo();
-          const wr = document.createRange();
-          wr.setStart(cr.startContainer, s);
-          wr.setEnd(cr.startContainer, end);
-          const sp = document.createElement("span");
-          sp.className = state.dragMode === "Underline" ? "ul" : "hl";
-          wr.surroundContents(sp);
-          if (state.dragMode === "Wiki") {
-            if (!state.vocabOpen) toggleVocab();
-            fetchWikiAndAdd(word);
-          } else if (state.dragMode === "Translate" || state.vocabOpen) {
-            if (!state.vocabOpen) toggleVocab();
-            translateAndAdd(word, false);
-          }
+          const wr = document.createRange(); wr.setStart(cr.startContainer, s); wr.setEnd(cr.startContainer, end);
+          const sp = document.createElement("span"); sp.className = state.dragMode === "Underline" ? "ul" : "hl"; wr.surroundContents(sp);
+          if (state.dragMode === "Wiki") { if (!state.vocabOpen) toggleVocab(); fetchWikiAndAdd(word); }
+          else if (state.dragMode === "Translate" || state.vocabOpen) { if (!state.vocabOpen) toggleVocab(); translateAndAdd(word, false); }
         }
       }
     }
   });
 
-  // --- Bengali Translation + Wikipedia Image Lookup ---
   async function fetchBengali(query) {
-    const isSingle = !query.includes(" ");
-    const q = encodeURIComponent(isSingle ? query.toLowerCase() : query);
+    const isSingle = !query.includes(" "), q = encodeURIComponent(isSingle ? query.toLowerCase() : query);
     try {
-      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&dt=bd&dt=at&q=${q}`);
-      const data = await r.json();
+      const data = await (await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&dt=bd&dt=at&q=${q}`)).json();
       const primary = (data[0] || []).map(s => s[0] || "").join("").trim();
       const senses = [];
-      if (isSingle && Array.isArray(data[1])) {
-        data[1].forEach(entry => {
-          (entry[1] || []).forEach(m => { if (m && !senses.includes(m)) senses.push(m); });
-        });
-      }
+      if (isSingle && Array.isArray(data[1])) data[1].forEach(entry => (entry[1] || []).forEach(m => { if (m && !senses.includes(m)) senses.push(m); }));
       if (senses.length) return senses.slice(0, 6).join(", ");
       if (primary) return primary;
     } catch {}
     try {
-      const r2 = await fetch(`https://api.mymemory.translated.net/get?q=${q}&langpair=en|bn`);
-      const d2 = await r2.json();
+      const d2 = await (await fetch(`https://api.mymemory.translated.net/get?q=${q}&langpair=en|bn`)).json();
       return d2?.responseData?.translatedText || "(Offline)";
-    } catch {
-      return "(No internet connection)";
-    }
+    } catch { return "(No internet connection)"; }
   }
-
   async function fetchWikipediaSummary(term) {
-    const clean = term.trim();
-    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`;
-    const r = await fetch(url);
+    const clean = term.trim(), r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`);
     if (!r.ok) return null;
     const d = await r.json();
-    return {
-      title: d.title,
-      extract: d.extract || "",
-      img: d.originalimage?.source || d.thumbnail?.source || "",
-      pageUrl: d.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(clean)}`
-    };
+    return { title: d.title, extract: d.extract || "", img: d.originalimage?.source || d.thumbnail?.source || "", pageUrl: d.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(clean)}` };
   }
-
   function renderVocabCard(entry) {
-    const card = document.createElement("div");
-    card.className = "vocab-card";
+    const card = document.createElement("div"); card.className = "vocab-card";
     if (entry.type === "wiki") {
-      card.innerHTML = `
-        <div class="vocab-en">📷 ${escapeHtml(entry.title)}</div>
-        <div class="wiki-card">
-          ${entry.img ? `<img src="${escapeHtml(entry.img)}" alt="${escapeHtml(entry.title)}" />` : `<div class="wiki-meta">(No image found on Wikipedia)</div>`}
-          <div class="wiki-meta">${escapeHtml(entry.extract.slice(0, 220))}${entry.extract.length > 220 ? "..." : ""} — <a href="${escapeHtml(entry.pageUrl)}" target="_blank" rel="noopener">Wikipedia</a></div>
-        </div>`;
+      card.innerHTML = `<div class="vocab-en">📷 ${escapeHtml(entry.title)}</div><div class="wiki-card">${entry.img ? `<img src="${escapeHtml(entry.img)}" alt="${escapeHtml(entry.title)}" />` : `<div class="wiki-meta">(No image found on Wikipedia)</div>`}<div class="wiki-meta">${escapeHtml(entry.extract.slice(0, 220))}${entry.extract.length > 220 ? "..." : ""} — <a href="${escapeHtml(entry.pageUrl)}" target="_blank" rel="noopener">Wikipedia</a></div></div>`;
     } else if (entry.type === "phrase") {
-      card.innerHTML = `
-        <div class="vocab-en">“${escapeHtml(entry.english)}”</div>
-        <div class="vocab-bn">→ ${escapeHtml(entry.bengali)}</div>`;
+      card.innerHTML = `<div class="vocab-en">“${escapeHtml(entry.english)}”</div><div class="vocab-bn">→ ${escapeHtml(entry.bengali)}</div>`;
     } else {
-      card.innerHTML = `
-        <div class="vocab-en">${escapeHtml(entry.english)}</div>
-        <div class="vocab-bn">${escapeHtml(entry.bengali)}</div>`;
+      card.innerHTML = `<div class="vocab-en">${escapeHtml(entry.english)}</div><div class="vocab-bn">${escapeHtml(entry.bengali)}</div>`;
     }
-    el("vocabList").appendChild(card);
-    el("vocabList").scrollTop = el("vocabList").scrollHeight;
+    el("vocabList").appendChild(card); el("vocabList").scrollTop = el("vocabList").scrollHeight;
   }
-
   async function translateAndAdd(text, isSentence) {
-    const key = text.trim().toLowerCase();
-    const en = isSentence ? text.trim() : text.trim().charAt(0).toUpperCase() + text.trim().slice(1);
+    const key = text.trim().toLowerCase(), en = isSentence ? text.trim() : text.trim().charAt(0).toUpperCase() + text.trim().slice(1);
     const bn = state.vocabCache[key] || await fetchBengali(text.trim());
     state.vocabCache[key] = bn;
     const entry = { type: isSentence ? "phrase" : "word", english: en, bengali: bn };
-    state.vocabEntries.push(entry);
-    renderVocabCard(entry);
+    state.vocabEntries.push(entry); renderVocabCard(entry);
   }
-
   async function fetchWikiAndAdd(term) {
     try {
       const info = await fetchWikipediaSummary(term);
-      if (!info) {
-        renderVocabCard({ type: "wiki", title: term, img: "", extract: "No Wikipedia article found.", pageUrl: "#" });
-        return;
-      }
-      renderVocabCard({ type: "wiki", ...info });
-    } catch {
-      renderVocabCard({ type: "wiki", title: term, img: "", extract: "Could not reach Wikipedia.", pageUrl: "#" });
-    }
+      renderVocabCard(info ? { type: "wiki", ...info } : { type: "wiki", title: term, img: "", extract: "No Wikipedia article found.", pageUrl: "#" });
+    } catch { renderVocabCard({ type: "wiki", title: term, img: "", extract: "Could not reach Wikipedia.", pageUrl: "#" }); }
   }
 
-  el("manualTranslateBtn").addEventListener("click", () => {
-    const v = el("manualWordInput").value.trim();
-    if (!v) return;
-    el("manualWordInput").value = "";
-    translateAndAdd(v, v.includes(" "));
-  });
-  el("manualWikiBtn").addEventListener("click", () => {
-    const v = el("manualWordInput").value.trim();
-    if (!v) return;
-    el("manualWordInput").value = "";
-    fetchWikiAndAdd(v);
-  });
-  el("manualWordInput").addEventListener("keydown", e => {
-    if (e.key === "Enter") el("manualTranslateBtn").click();
-  });
+  el("manualTranslateBtn").addEventListener("click", () => { const v = el("manualWordInput").value.trim(); if (!v) return; el("manualWordInput").value = ""; translateAndAdd(v, v.includes(" ")); });
+  el("manualWikiBtn").addEventListener("click", () => { const v = el("manualWordInput").value.trim(); if (!v) return; el("manualWordInput").value = ""; fetchWikiAndAdd(v); });
+  el("manualWordInput").addEventListener("keydown", e => { if (e.key === "Enter") el("manualTranslateBtn").click(); });
+  el("copyVocabBtn").addEventListener("click", () => { const txt = state.vocabEntries.map(it => it.type === "phrase" ? `“${it.english}”\n→ ${it.bengali}` : `${it.english} - ${it.bengali}`).join("\n\n"); navigator.clipboard.writeText(txt).then(() => alert("Vocabulary copied to clipboard!")); });
+  el("clearVocabBtn").addEventListener("click", () => { state.vocabEntries = []; el("vocabList").innerHTML = ""; });
+  el("clearBoardBtn").addEventListener("click", () => { el("boardEditor").innerHTML = ""; if (state.pageStates[state.currentIndex]) state.pageStates[state.currentIndex].boardHtml = ""; });
+  el("pasteBoardBtn").addEventListener("click", async () => { const txt = await navigator.clipboard.readText().catch(() => ""); if (!txt) return; if (!state.boardOpen) toggleBoard(); el("boardEditor").focus(); document.execCommand("insertText", false, txt); });
 
-  el("copyVocabBtn").addEventListener("click", () => {
-    const txt = state.vocabEntries.map(it => it.type === "phrase" ? `“${it.english}”\n→ ${it.bengali}` : `${it.english} - ${it.bengali}`).join("\n\n");
-    navigator.clipboard.writeText(txt).then(() => alert("Vocabulary copied to clipboard!"));
-  });
-  el("clearVocabBtn").addEventListener("click", () => {
-    state.vocabEntries = [];
-    el("vocabList").innerHTML = "";
-  });
-
-  // --- Board Helpers ---
-  el("clearBoardBtn").addEventListener("click", () => {
-    el("boardEditor").innerHTML = "";
-    if (state.pageStates[state.currentIndex]) state.pageStates[state.currentIndex].boardHtml = "";
-  });
-  el("pasteBoardBtn").addEventListener("click", async () => {
-    const txt = await navigator.clipboard.readText().catch(() => "");
-    if (!txt) return;
-    if (!state.boardOpen) toggleBoard();
-    el("boardEditor").focus();
-    document.execCommand("insertText", false, txt);
-  });
-
-  // --- Export Modal ---
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  }
-  function downloadFile(name, content, mime) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
-    a.download = name; a.click();
-    URL.revokeObjectURL(a.href);
-  }
-  el("exportMarkedBtn").addEventListener("click", () => {
-    if (state.blankActive || state.pages[state.currentIndex]?.type !== "txt") return alert("Load or paste a text page first.");
-    state.exportMode = "marked";
-    el("exportModalTitle").textContent = "Export Marked Notes";
-    el("exportModal").classList.remove("hidden");
-  });
-  el("exportVocabBtn").addEventListener("click", () => {
-    if (!state.vocabEntries.length) return alert("No vocabulary entries to export yet.");
-    state.exportMode = "vocab";
-    el("exportModalTitle").textContent = "Export Word Meanings";
-    el("exportModal").classList.remove("hidden");
-  });
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+  function downloadFile(name, content, mime) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+  el("exportMarkedBtn").addEventListener("click", () => { if (state.blankActive || state.pages[state.currentIndex]?.type !== "txt") return alert("Load or paste a text page first."); state.exportMode = "marked"; el("exportModalTitle").textContent = "Export Marked Notes"; el("exportModal").classList.remove("hidden"); });
+  el("exportVocabBtn").addEventListener("click", () => { if (!state.vocabEntries.length) return alert("No vocabulary entries to export yet."); state.exportMode = "vocab"; el("exportModalTitle").textContent = "Export Word Meanings"; el("exportModal").classList.remove("hidden"); });
   el("closeExportModal").addEventListener("click", () => el("exportModal").classList.add("hidden"));
   el("exportModal").querySelectorAll("[data-fmt]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const fmt = btn.dataset.fmt;
-      el("exportModal").classList.add("hidden");
+      const fmt = btn.dataset.fmt; el("exportModal").classList.add("hidden");
       const base = (state.pages[state.currentIndex]?.title || "Notes").replace(/\.[^.]+$/, "");
       if (fmt === "print") return window.print();
-
       if (state.exportMode === "marked") {
-        const inner = el("readerText").innerHTML;
-        const plain = el("readerText").innerText;
+        const inner = el("readerText").innerHTML, plain = el("readerText").innerText;
         if (fmt === "txt") downloadFile(`${base}_Marked.txt`, plain, "text/plain");
         else if (fmt === "xml") downloadFile(`${base}_Marked.xml`, `<?xml version="1.0" encoding="utf-8"?><marked_document title="${escapeHtml(base)}"><![CDATA[${plain}]]></marked_document>`, "application/xml");
-        else downloadFile(`${base}_Marked.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(base)}</title><style>body{font-family:Georgia,serif;background:#EFECE6;padding:32px}.sheet{max-width:820px;margin:auto;background:#FAFAF9;padding:36px;line-height:1.75;font-size:19px}.hl{background:#FEF08A;color:#18181B}.ul{text-decoration:underline;text-decoration-color:#DC2626;text-decoration-thickness:2px}</style></head><body><div class="sheet">${inner}</div></body></html>`, "text/html");
+        else downloadFile(`${base}_Marked.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(base)}</title><style>body{font-family:Georgia,serif;background:#EFECE6;padding:32px}.sheet{max-width:820px;margin:auto;background:#FAFAF9;padding:36px;border-radius:18px;line-height:1.75;font-size:19px}.hl{background:#FEF08A;color:#18181B;border-radius:4px;padding:1px 3px}.ul{text-decoration:underline;text-decoration-color:#DC2626;text-decoration-thickness:2.5px}</style></head><body><div class="sheet">${inner}</div></body></html>`, "text/html");
       } else {
         if (fmt === "txt") downloadFile(`${base}_Meanings.txt`, state.vocabEntries.map((x,i)=>`${i+1}. ${x.english} — ${x.bengali}`).join("\n\n"), "text/plain");
         else if (fmt === "xml") downloadFile(`${base}_Meanings.xml`, `<?xml version="1.0" encoding="utf-8"?><vocabulary_list>${state.vocabEntries.map(x=>`<entry><english>${escapeHtml(x.english)}</english><bengali>${escapeHtml(x.bengali)}</bengali></entry>`).join("")}</vocabulary_list>`, "application/xml");
-        else downloadFile(`${base}_Meanings.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(base)} — Meanings</title><style>body{font-family:Georgia,serif;background:#EFECE6;padding:32px}.card{background:#fff;border-left:4px solid #8B4A38;padding:12px 16px;margin-bottom:10px}.bn{color:#1E6B3B;font-family:"Nirmala UI",sans-serif}</style></head><body>${state.vocabEntries.map(x=>`<div class="card"><strong>${escapeHtml(x.english)}</strong><div class="bn">${escapeHtml(x.bengali)}</div></div>`).join("")}</body></html>`, "text/html");
+        else downloadFile(`${base}_Meanings.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(base)} — Meanings</title><style>body{font-family:Georgia,serif;background:#EFECE6;padding:32px}.card{background:#fff;border-left:4px solid #8B4A38;border-radius:12px;padding:14px 16px;margin-bottom:10px}.bn{color:#1E6B3B;font-family:"Nirmala UI",sans-serif}</style></head><body>${state.vocabEntries.map(x=>`<div class="card"><strong>${escapeHtml(x.english)}</strong><div class="bn">${escapeHtml(x.bengali)}</div></div>`).join("")}</body></html>`, "text/html");
       }
     });
   });
 
-  // --- Clipboard Paste ---
   document.addEventListener("paste", e => {
+    if (!unlocked) return;
     const active = document.activeElement;
     if (["INPUT","TEXTAREA"].includes(active.tagName) || active === el("boardEditor")) return;
-    const items = e.clipboardData?.items || [];
-    for (const it of items) {
+    for (const it of (e.clipboardData?.items || [])) {
       if (it.type.startsWith("image/")) {
-        const blob = it.getAsFile();
-        saveCurrentPageState();
-        state.pages.push({ type: "img", title: "Clipboard Image", url: URL.createObjectURL(blob) });
-        loadPage(state.pages.length - 1);
-        return;
+        saveCurrentPageState(); state.pages.push({ type: "img", title: "Clipboard Image", url: URL.createObjectURL(it.getAsFile()) }); loadPage(state.pages.length - 1); return;
       }
     }
     const text = e.clipboardData?.getData("text/plain");
-    if (text && text.trim()) {
-      saveCurrentPageState();
-      state.pages.push({ type: "txt", title: `Pasted Text #${state.pages.length + 1}`, content: text });
-      loadPage(state.pages.length - 1);
-    }
+    if (text && text.trim()) { saveCurrentPageState(); state.pages.push({ type: "txt", title: `Pasted Text #${state.pages.length + 1}`, content: text }); loadPage(state.pages.length - 1); }
   });
 
-  // --- Keyboard Shortcuts ---
   document.addEventListener("keydown", e => {
+    if (!unlocked) return;
     const typing = ["INPUT","TEXTAREA"].includes(document.activeElement.tagName) || document.activeElement === el("boardEditor");
     if (e.ctrlKey && e.key.toLowerCase() === "o") { e.preventDefault(); el("fileInput").click(); }
     else if (e.ctrlKey && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); undoMarks(); }
@@ -976,9 +984,7 @@
     else if (e.key === "Delete" && !typing) { el("removeBtn").click(); }
     else if (!typing && !e.ctrlKey && !e.altKey) {
       const k = e.key.toLowerCase();
-      if (k === "c") toggleCheat();
-      else if (k === "v") toggleVocab();
-      else if (k === "b") toggleBoard();
+      if (k === "c") toggleCheat(); else if (k === "v") toggleVocab(); else if (k === "b") toggleBoard();
     }
   });
 })();
