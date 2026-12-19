@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Promit created this — Literature Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root {
+    --header-bg: #121212;
+    --accent: #EC5900;
+    --toolbar-bg: #222222;
+    --nav-btn-bg: #333333;
+    --danger-btn-bg: #5C2323;
+    --green-btn: #1E6B3B;
+    --vocab-btn: #6D382B;
+    --cheat-btn: #8B4A38;
+
+    --ws-bg: #EFECE6;
+    --bar-bg: #E4E0D8;
+    --bar-fg: #333333;
+    --sep-bg: #C8C3B8;
+    --stage-bg: #EAE6DF;
+    --text-bg: #FAFAF9;
+    --board-bg: #FAFAF9;
+    --drawer-bg: #F8F7F4;
+    --sub-bar-bg: #E8E4DD;
+    --placeholder-fg: #6B665E;
+    --wn-fg: #52525B;
+    --border-col: #C8C3B8;
+    --en-fg: #18181B;
+    --bn-fg: #1E6B3B;
+    --idle-btn-bg: #FFFFFF;
+  }
+
+  body.dark {
+    --ws-bg: #121214;
+    --bar-bg: #1E1E22;
+    --bar-fg: #E4E4E7;
+    --sep-bg: #323238;
+    --stage-bg: #18181B;
+    --text-bg: #141417;
+    --board-bg: #141417;
+    --drawer-bg: #19191D;
+    --sub-bar-bg: #1E1E22;
+    --placeholder-fg: #A1A1AA;
+    --wn-fg: #A1A1AA;
+    --border-col: #323238;
+    --en-fg: #F4F4F5;
+    --bn-fg: #4ADE80;
+    --idle-btn-bg: #27272A;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--ws-bg); color: var(--bar-fg);
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* Header */
+  .header-bar {
+    height: 52px; background: var(--header-bg); color: #FAFAF9;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; font-weight: bold; }
+  .brand-star { color: var(--accent); font-size: 19px; }
+  .brand-title { font-size: 16px; }
+  .dark-btn {
+    background: #262626; color: #FFFFFF; border: none; border-radius: 3px;
+    padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .accent-line { height: 2px; background: var(--accent); flex-shrink: 0; }
+
+  /* Main Toolbar */
+  .toolbar {
+    height: 48px; background: var(--toolbar-bg); color: #D4D4D8;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 8px; flex-shrink: 0; overflow-x: auto;
+  }
+  .tb-left, .tb-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .btn {
+    border: none; border-radius: 2px; color: #FFFFFF; font-weight: 700;
+    font-size: 12px; padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn-nav { background: var(--nav-btn-bg); }
+  .btn-del { background: var(--danger-btn-bg); margin-left: 4px; }
+  .btn-cheat { background: var(--cheat-btn); padding: 5px 12px; }
+  .btn-vocab { background: var(--vocab-btn); padding: 5px 12px; }
+  .btn-board { background: var(--green-btn); padding: 5px 12px; }
+  .page-label { font-size: 12px; color: #D4D4D8; padding: 0 8px; white-space: nowrap; }
+
+  /* Control Bar */
+  .control-bar {
+    height: 42px; background: var(--bar-bg); color: var(--bar-fg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; gap: 8px; flex-shrink: 0; overflow-x: auto;
+  }
+  .cb-left, .cb-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .cb-label { font-size: 11px; font-weight: 700; color: var(--bar-fg); margin: 0 2px; }
+  .sep { width: 2px; height: 22px; background: var(--sep-bg); margin: 0 6px; }
+  .ink-btn {
+    width: 52px; padding: 4px 0; font-size: 11px; font-weight: 700;
+    border: 0 solid #FFFFFF; cursor: pointer;
+  }
+  .ink-btn.active { border: 2px solid #18181B; }
+  body.dark .ink-btn.active { border: 2px solid #FFFFFF; }
+  .mini-btn {
+    background: #FFFFFF; color: #222222; border: none; padding: 3px 7px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .mode-btn {
+    border: none; padding: 4px 8px; font-size: 11px; font-weight: 700;
+    cursor: pointer; background: var(--idle-btn-bg);
+  }
+  .mode-btn.active-hl { background: #FEF08A; color: #18181B !important; border: 1px solid #18181B; }
+  .mode-btn.active-ul { background: #FEE2E2; color: #DC2626 !important; border: 1px solid #DC2626; }
+  .mode-btn.active-tr { background: #DCFCE7; color: #1E6B3B !important; border: 1px solid #1E6B3B; }
+  .mode-btn.active-wiki { background: #DBEAFE; color: #1D4ED8 !important; border: 1px solid #1D4ED8; }
+  .clear-marks-btn { background: #D6D1C7; color: #222222; }
+  .export-btn { background: var(--green-btn); color: #FFFFFF; }
+
+  /* Workspace */
+  .workspace {
+    flex: 1; display: flex; flex-direction: column;
+    background: var(--ws-bg); padding: 12px; gap: 12px; min-height: 0;
+  }
+  .upper-area {
+    flex: 1; display: flex; gap: 10px; min-height: 0;
+  }
+
+  /* Stage */
+  .stage-container {
+    flex: 1; background: var(--stage-bg); border: 1px solid var(--border-col);
+    display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0;
+  }
+  .blank-stage {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    text-align: center; cursor: pointer; padding: 24px;
+    font-family: Georgia, serif; font-size: 18px; color: var(--placeholder-fg);
+    line-height: 1.7; user-select: none;
+  }
+  .reader-text {
+    flex: 1; overflow-y: auto; background: var(--text-bg);
+    font-family: Georgia, serif; font-size: 18px; line-height: 1.75;
+    padding: 20px 24px; white-space: pre-wrap; word-wrap: break-word;
+    cursor: text; outline: none;
+  }
+  .reader-text .hl { background: #FEF08A; color: #18181B; border-radius: 2px; padding: 0 1px; }
+  .reader-text .ul { text-decoration: underline; text-decoration-color: #DC2626; text-decoration-thickness: 2px; }
+  .image-stage {
+    flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center;
+    background: var(--stage-bg); padding: 12px;
+  }
+  .image-stage img { max-width: none; transform-origin: center center; transition: transform 0.1s; }
+  .video-stage {
+    flex: 1; display: flex; flex-direction: column; background: #141416; min-height: 0;
+  }
+  .video-stage video { flex: 1; width: 100%; min-height: 0; background: #000; }
+  .video-controls {
+    height: 40px; background: #222222; display: flex; align-items: center;
+    gap: 10px; padding: 0 12px; flex-shrink: 0;
+  }
+  .hidden { display: none !important; }
+
+  /* Side Drawers */
+  .drawer {
+    width: 330px; min-width: 280px; background: var(--drawer-bg);
+    border: 1px solid var(--border-col); display: flex; flex-direction: column;
+    min-height: 0; flex-shrink: 0;
+  }
+  .drawer-header {
+    height: 40px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px; color: #FFFFFF; flex-shrink: 0;
+  }
+  .drawer-header.cheat { background: #8B4A38; }
+  .drawer-header.vocab { background: #6D382B; }
+  .drawer-header-title { font-family: Georgia, serif; font-weight: 700; font-size: 13px; }
+  .drawer-subbar {
+    height: 38px; background: var(--sub-bar-bg); display: flex;
+    align-items: center; gap: 6px; padding: 0 8px; flex-shrink: 0;
+  }
+  .drawer-subbar label { font-size: 11px; font-weight: 700; color: var(--bar-fg); }
+  .drawer-subbar select, .drawer-subbar input {
+    flex: 1; min-width: 0; padding: 4px 6px; font-family: Georgia, serif;
+    font-size: 12px; border: 1px solid var(--border-col); background: #FFFFFF; color: #18181B;
+  }
+  .cheat-textarea {
+    flex: 1; border: none; outline: none; resize: none;
+    background: var(--drawer-bg); color: var(--en-fg);
+    font-family: Georgia, serif; font-size: 14px; line-height: 1.55; padding: 14px;
+  }
+  .vocab-list {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .vocab-card {
+    background: var(--text-bg); border-left: 4px solid #8B4A38;
+    padding: 10px 12px; border-radius: 3px; border-top: 1px solid var(--border-col);
+    border-right: 1px solid var(--border-col); border-bottom: 1px solid var(--border-col);
+  }
+  .vocab-en { font-family: Georgia, serif; font-weight: 700; font-size: 15px; color: var(--en-fg); }
+  .vocab-bn { font-family: "Nirmala UI", sans-serif; font-size: 15px; color: var(--bn-fg); margin-top: 3px; }
+  .vocab-def { font-family: Georgia, serif; font-size: 12px; color: var(--wn-fg); margin-top: 5px; line-height: 1.45; }
+  .wiki-card {
+    margin-top: 8px; padding: 8px; background: var(--stage-bg);
+    border-radius: 4px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .wiki-card img {
+    width: 100%; max-height: 190px; object-fit: contain; background: #0001; border-radius: 3px;
+  }
+  .wiki-meta { font-size: 11px; color: var(--wn-fg); line-height: 1.4; }
+  .wiki-meta a { color: #1D4ED8; text-decoration: none; font-weight: 700; }
+
+  /* Writing Board */
+  .board-wrapper {
+    height: 0; overflow: hidden; background: var(--bar-bg);
+    border: 0 solid var(--border-col); display: flex; flex-direction: column;
+    transition: height 0.2s ease; flex-shrink: 0;
+  }
+  .board-wrapper.open { height: 265px; border-width: 1px; }
+  .board-bar {
+    height: 32px; background: var(--bar-bg); display: flex;
+    align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0;
+  }
+  .board-title { font-size: 12px; font-weight: 700; color: var(--bar-fg); }
+  .board-editor {
+    flex: 1; overflow-y: auto; background: var(--board-bg);
+    font-family: Georgia, serif; font-size: 18px; line-height: 1.5;
+    padding: 12px 24px; outline: none; white-space: pre-wrap;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: flex; align-items: center; justify-content: center; z-index: 999;
+  }
+  .modal {
+    background: var(--text-bg); color: var(--en-fg); border: 1px solid var(--border-col);
+    width: 340px; border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal h3 { margin: 0; font-family: Georgia, serif; font-size: 16px; }
+  .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header-bar">
+    <div class="brand">
+      <span class="brand-star">✦</span>
+      <span class="brand-title">Promit created this</span>
+    </div>
+    <button id="darkToggleBtn" class="dark-btn">🌙 Dark Mode</button>
+  </div>
+  <div class="accent-line"></div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="tb-left">
+      <input id="fileInput" type="file" multiple accept=".txt,.pdf,.html,.htm,.doc,.docx,.png,.jpg,.jpeg,.webp,.bmp,.mp4,.avi,.mov,.mkv,.webm,.m4v" class="hidden" />
+      <input id="cheatFileInput" type="file" multiple accept=".txt,.pdf,.html,.htm,.doc,.docx" class="hidden" />
+      <button id="loadFilesBtn" class="btn btn-nav">📂 Load Files</button>
+      <button id="prevBtn" class="btn btn-nav">◀ Prev</button>
+      <button id="nextBtn" class="btn btn-nav">Next ▶</button>
+      <button id="removeBtn" class="btn btn-del">🗑 Remove</button>
+      <span id="pageLabel" class="page-label">Blank Stage — Tap to choose file or press Ctrl+V</span>
+    </div>
+    <div class="tb-right">
+      <button id="cheatBtn" class="btn btn-cheat">Cheat Code [C]</button>
+      <button id="vocabBtn" class="btn btn-vocab">Vocabulary [V]</button>
+      <button id="boardBtn" class="btn btn-board">✍ Writing Board [B]</button>
+    </div>
+  </div>
+
+  <!-- Control Bar -->
+  <div class="control-bar">
+    <div class="cb-left">
+      <span class="cb-label">Ink:</span>
+      <button class="ink-btn active" data-color="Black" style="background:#18181B;color:#FFF">Black</button>
+      <button class="ink-btn" data-color="White" style="background:#FFFFFF;color:#18181B">White</button>
+      <button class="ink-btn" data-color="Rust" style="background:#8B4A38;color:#FFF">Rust</button>
+      <button class="ink-btn" data-color="Green" style="background:#1E6B3B;color:#FFF">Green</button>
+      <button class="ink-btn" data-color="Blue" style="background:#1D4ED8;color:#FFF">Blue</button>
+      <div class="sep"></div>
+
+      <button id="fontMinusBtn" class="mini-btn">A-</button>
+      <span id="fontLabel" class="cb-label" style="width:32px;text-align:center;">18pt</span>
+      <button id="fontPlusBtn" class="mini-btn">A+</button>
+      <div class="sep"></div>
+
+      <span class="cb-label">Drag:</span>
+      <button class="mode-btn active-hl" data-mode="Highlight" style="color:#18181B">Highlight</button>
+      <button class="mode-btn" data-mode="Underline" style="color:#DC2626">Red Underline</button>
+      <button class="mode-btn" data-mode="Translate" style="color:#1E6B3B">Translate Line</button>
+      <button class="mode-btn" data-mode="Wiki" style="color:#1D4ED8">Wiki Image</button>
+      <div class="sep"></div>
+
+      <span class="cb-label">Img:</span>
+      <button id="zoomMinusBtn" class="mini-btn">-</button>
+      <span id="zoomLabel" class="cb-label" style="width:34px;text-align:center;">100%</span>
+      <button id="zoomPlusBtn" class="mini-btn">+</button>
+      <button id="zoomFitBtn" class="mini-btn">Fit</button>
+    </div>
+    <div class="cb-right">
+      <button id="clearMarksBtn" class="btn clear-marks-btn">Clear Marks</button>
+      <button id="exportMarkedBtn" class="btn export-btn">Export Marked</button>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <div class="upper-area">
+      <!-- Stage -->
+      <div class="stage-container">
+        <div id="blankStage" class="blank-stage">
+          Blank Stage Ready<br><br>
+          Tap here to choose a file (.txt, .pdf, .html, .doc/.docx, image, or video)<br>
+          or press Ctrl+V to paste text or an image
+        </div>
+        <div id="readerText" class="reader-text hidden" tabindex="0"></div>
+        <div id="imageStage" class="image-stage hidden">
+          <img id="stageImg" alt="Loaded Image" />
+        </div>
+        <div id="videoStage" class="video-stage hidden">
+          <video id="stageVideo" controls></video>
+          <div class="video-controls">
+            <button id="playPauseBtn" class="btn" style="background:#EC5900">▶ Play</button>
+            <span id="videoStatus" class="page-label">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cheat Drawer -->
+      <div id="cheatDrawer" class="drawer hidden">
+        <div class="drawer-header cheat">
+          <button id="loadCheatBtn" class="btn" style="background:#6D382B">📂 Load Cheats</button>
+          <button id="closeCheatBtn" class="btn" style="background:transparent">✕</button>
+        </div>
+        <div class="drawer-subbar">
+          <label for="cheatSelect">Topic:</label>
+          <select id="cheatSelect"></select>
+        </div>
+        <textarea id="cheatTextarea" class="cheat-textarea"></textarea>
+      </div>
+
+      <!-- Vocab + Wikipedia Drawer -->
+      <div id="vocabDrawer" class="drawer hidden">
+        <div class="drawer-header vocab">
+          <span class="drawer-header-title">Vocabulary</span>
+          <div style="display:flex;gap:4px;">
+            <button id="copyVocabBtn" class="btn" style="background:#333333;padding:4px 6px">Copy</button>
+            <button id="exportVocabBtn" class="btn" style="background:#1E6B3B;padding:4px 6px">Export</button>
+            <button id="clearVocabBtn" class="btn" style="background:#4A251C;padding:4px 6px">Clear</button>
+          </div>
+        </div>
+        <div class="drawer-subbar">
+          <input id="manualWordInput" type="text" placeholder="Type word or phrase..." />
+          <button id="manualTranslateBtn" class="btn" style="background:#8B4A38;padding:4px 7px">Translate</button>
+          <button id="manualWikiBtn" class="btn" style="background:#1D4ED8;padding:4px 7px" title="Lookup Wikipedia Image">Wiki</button>
+        </div>
+        <div id="vocabList" class="vocab-list"></div>
+      </div>
+    </div>
+
+    <!-- Writing Board -->
+    <div id="boardWrapper" class="board-wrapper">
+      <div class="board-bar">
+        <span class="board-title">Writing Board</span>
+        <div style="display:flex;gap:6px;">
+          <button id="clearBoardBtn" class="mini-btn" style="background:#D6D1C7">Clear Board</button>
+          <button id="pasteBoardBtn" class="mini-btn">Paste Text</button>
+        </div>
+      </div>
+      <div id="boardEditor" class="board-editor" contenteditable="true"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Export Format Modal -->
+<div id="exportModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 id="exportModalTitle">Export File</h3>
+    <div class="modal-btns">
+      <button class="btn export-btn" data-fmt="html">HTML (.html)</button>
+      <button class="btn btn-nav" data-fmt="txt">Text (.txt)</button>
+      <button class="btn btn-vocab" data-fmt="xml">XML (.xml)</button>
+      <button class="btn btn-cheat" data-fmt="print">PDF (Print)</button>
+    </div>
+    <button id="closeExportModal" class="btn" style="background:#5C2323">Cancel</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  const COLORS = {
+    Black: "#18181B", White: "#FFFFFF", Rust: "#8B4A38", Green: "#1E6B3B", Blue: "#1D4ED8"
+  };
+
+  let state = {
+    pages: [],
+    currentIndex: -1,
+    blankActive: true,
+    pageStates: {},
+    undoStack: [],
+    vocabEntries: [],
+    vocabCache: {},
+    cheatSheets: {
+      "Default / Notes": "Type or paste your cheat code here...\n\nTip: Load .txt, .pdf, .html, or .doc/.docx cheat files with 'Load Cheats' above!"
+    },
+    darkMode: false,
+    readerFontSize: 18,
+    boardFontSize: 18,
+    currentColor: "Black",
+    dragMode: "Highlight",
+    zoom: 1.0,
+    cheatOpen: false,
+    vocabOpen: false,
+    boardOpen: false,
+    exportMode: "marked"
+  };
+
+  const el = id => document.getElementById(id);
+
+  // --- Theme ---
+  function toggleDarkMode() {
+    state.darkMode = !state.darkMode;
+    document.body.classList.toggle("dark", state.darkMode);
+    el("darkToggleBtn").textContent = state.darkMode ? "☀ Light Mode" : "🌙 Dark Mode";
+    if (state.currentColor === "Black" && state.darkMode) setInkColor("White");
+    else if (state.currentColor === "White" && !state.darkMode) setInkColor("Black");
+    setDragMode(state.dragMode);
+  }
+  el("darkToggleBtn").addEventListener("click", toggleDarkMode);
+
+  // --- Ink Color ---
+  function setInkColor(name) {
+    state.currentColor = name;
+    const hex = COLORS[name];
+    document.querySelectorAll(".ink-btn").forEach(b => b.classList.toggle("active", b.dataset.color === name));
+    el("readerText").style.color = hex;
+    el("boardEditor").style.color = hex;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && el("boardEditor").contains(sel.anchorNode)) {
+      document.execCommand("foreColor", false, hex);
+    }
+  }
+  document.querySelectorAll(".ink-btn").forEach(b => b.addEventListener("click", () => setInkColor(b.dataset.color)));
+
+  // --- Font Size ---
+  function changeFontSize(delta) {
+    state.readerFontSize = Math.max(12, Math.min(42, state.readerFontSize + delta));
+    state.boardFontSize = Math.max(12, Math.min(40, state.boardFontSize + delta));
+    el("readerText").style.fontSize = state.readerFontSize + "px";
+    el("boardEditor").style.fontSize = state.boardFontSize + "px";
+    el("fontLabel").textContent = state.readerFontSize + "pt";
+  }
+  el("fontMinusBtn").addEventListener("click", () => changeFontSize(-2));
+  el("fontPlusBtn").addEventListener("click", () => changeFontSize(2));
+
+  // --- Drag Mode ---
+  function setDragMode(mode) {
+    state.dragMode = mode;
+    document.querySelectorAll(".mode-btn").forEach(b => {
+      b.classList.remove("active-hl", "active-ul", "active-tr", "active-wiki");
+      if (b.dataset.mode === mode) {
+        if (mode === "Highlight") b.classList.add("active-hl");
+        if (mode === "Underline") b.classList.add("active-ul");
+        if (mode === "Translate") b.classList.add("active-tr");
+        if (mode === "Wiki") b.classList.add("active-wiki");
+      }
+    });
+  }
+  document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", () => setDragMode(b.dataset.mode)));
+
+  // --- Image Zoom ---
+  function updateZoom(val) {
+    state.zoom = Math.max(0.4, Math.min(3.5, Math.round(val * 100) / 100));
+    el("stageImg").style.transform = `scale(${state.zoom})`;
+    el("zoomLabel").textContent = Math.round(state.zoom * 100) + "%";
+  }
+  el("zoomMinusBtn").addEventListener("click", () => updateZoom(state.zoom - 0.2));
+  el("zoomPlusBtn").addEventListener("click", () => updateZoom(state.zoom + 0.2));
+  el("zoomFitBtn").addEventListener("click", () => updateZoom(1.0));
+
+  // --- Drawers & Board ---
+  function toggleCheat() {
+    state.cheatOpen = !state.cheatOpen;
+    el("cheatDrawer").classList.toggle("hidden", !state.cheatOpen);
+  }
+  function toggleVocab() {
+    state.vocabOpen = !state.vocabOpen;
+    el("vocabDrawer").classList.toggle("hidden", !state.vocabOpen);
+    if (state.vocabOpen) el("manualWordInput").focus();
+  }
+  function toggleBoard() {
+    state.boardOpen = !state.boardOpen;
+    el("boardWrapper").classList.toggle("open", state.boardOpen);
+    if (state.boardOpen) setTimeout(() => el("boardEditor").focus(), 180);
+  }
+  el("cheatBtn").addEventListener("click", toggleCheat);
+  el("closeCheatBtn").addEventListener("click", toggleCheat);
+  el("vocabBtn").addEventListener("click", toggleVocab);
+  el("boardBtn").addEventListener("click", toggleBoard);
+
+  // --- Cheat Sheets ---
+  function refreshCheatSelect(selectKey) {
+    const sel = el("cheatSelect");
+    sel.innerHTML = "";
+    Object.keys(state.cheatSheets).forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k; opt.textContent = k;
+      sel.appendChild(opt);
+    });
+    if (selectKey) sel.value = selectKey;
+    el("cheatTextarea").value = state.cheatSheets[sel.value] || "";
+  }
+  refreshCheatSelect("Default / Notes");
+  el("cheatSelect").addEventListener("change", e => {
+    el("cheatTextarea").value = state.cheatSheets[e.target.value] || "";
+  });
+  el("cheatTextarea").addEventListener("input", () => {
+    state.cheatSheets[el("cheatSelect").value] = el("cheatTextarea").value;
+  });
+  el("loadCheatBtn").addEventListener("click", () => el("cheatFileInput").click());
+  el("cheatFileInput").addEventListener("change", async e => {
+    let last = null;
+    for (const file of e.target.files) {
+      const parsed = await parseFile(file);
+      if (parsed.type === "txt") {
+        const key = file.name.replace(/\.[^.]+$/, "");
+        state.cheatSheets[key] = parsed.content;
+        last = key;
+      }
+    }
+    if (last) refreshCheatSelect(last);
+    e.target.value = "";
+  });
+
+  // --- File Parsing ---
+  function reflowText(raw) {
+    return raw.trim().split(/\n\s*\n/).map(p => p.split(/\r?\n/).map(l => l.trim()).filter(Boolean).join(" ")).join("\n\n");
+  }
+  async function extractPdfText(file) {
+    if (!window.pdfjsLib) throw new Error("pdf.js not loaded");
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const out = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      const txt = tc.items.map(it => it.str).join(" ").trim();
+      if (txt) out.push(`--- Page ${i} ---\n\n${txt}`);
+    }
+    return out.join("\n\n") || "(No extractable text found in PDF.)";
+  }
+  async function parseFile(file) {
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (ext === "pdf") {
+      return { type: "txt", title: file.name, content: await extractPdfText(file) };
+    }
+    if (ext === "docx" && window.mammoth) {
+      const buf = await file.arrayBuffer();
+      const res = await mammoth.extractRawText({ arrayBuffer: buf });
+      return { type: "txt", title: file.name, content: res.value || "(Empty .docx)" };
+    }
+    if (ext === "html" || ext === "htm") {
+      const raw = await file.text();
+      const doc = new DOMParser().parseFromString(raw, "text/html");
+      doc.querySelectorAll("script,style").forEach(n => n.remove());
+      return { type: "txt", title: file.name, content: doc.body.innerText.trim() || "(Empty HTML)" };
+    }
+    if (["mp4","avi","mov","mkv","webm","m4v"].includes(ext)) {
+      return { type: "vid", title: file.name, url: URL.createObjectURL(file) };
+    }
+    if (["png","jpg","jpeg","webp","bmp"].includes(ext)) {
+      return { type: "img", title: file.name, url: URL.createObjectURL(file) };
+    }
+    return { type: "txt", title: file.name, content: await file.text() };
+  }
+
+  // --- Page Stage Management ---
+  function saveCurrentPageState() {
+    if (state.blankActive || state.currentIndex < 0) return;
+    state.pageStates[state.currentIndex] = {
+      html: el("readerText").innerHTML,
+      boardHtml: el("boardEditor").innerHTML,
+      color: state.currentColor
+    };
+  }
+  function hideStages() {
+    el("blankStage").classList.add("hidden");
+    el("readerText").classList.add("hidden");
+    el("imageStage").classList.add("hidden");
+    el("videoStage").classList.add("hidden");
+    el("stageVideo").pause();
+  }
+  function showBlankStage() {
+    saveCurrentPageState();
+    state.blankActive = true;
+    hideStages();
+    el("blankStage").classList.remove("hidden");
+    el("pageLabel").textContent = "Blank Stage — Tap to choose file or press Ctrl+V";
+  }
+  function loadPage(idx) {
+    if (idx < 0 || idx >= state.pages.length) return;
+    state.blankActive = false;
+    state.currentIndex = idx;
+    const page = state.pages[idx];
+    const saved = state.pageStates[idx] || {};
+    updateZoom(1.0);
+    hideStages();
+    el("pageLabel").textContent = `Item ${idx + 1} of ${state.pages.length}  •  ${page.title}`;
+
+    if (page.type === "txt") {
+      el("readerText").classList.remove("hidden");
+      if (saved.html !== undefined) {
+        el("readerText").innerHTML = saved.html;
+      } else {
+        el("readerText").textContent = reflowText(page.content);
+      }
+      el("readerText").style.fontSize = state.readerFontSize + "px";
+      el("readerText").style.color = COLORS[saved.color || state.currentColor];
+    } else if (page.type === "img") {
+      el("imageStage").classList.remove("hidden");
+      el("stageImg").src = page.url;
+    } else if (page.type === "vid") {
+      el("videoStage").classList.remove("hidden");
+      el("stageVideo").src = page.url;
+      el("videoStatus").textContent = page.title;
+      el("playPauseBtn").textContent = "▶ Play";
+    }
+    el("boardEditor").innerHTML = saved.boardHtml || "";
+  }
+
+  el("loadFilesBtn").addEventListener("click", () => el("fileInput").click());
+  el("blankStage").addEventListener("click", () => el("fileInput").click());
+  el("fileInput").addEventListener("change", async e => {
+    if (!e.target.files.length) return;
+    saveCurrentPageState();
+    const startIdx = state.pages.length;
+    for (const f of e.target.files) {
+      try { state.pages.push(await parseFile(f)); }
+      catch (err) { alert("File Error: " + err.message); }
+    }
+    if (state.pages.length > startIdx) loadPage(startIdx);
+    e.target.value = "";
+  });
+
+  el("prevBtn").addEventListener("click", () => {
+    if (state.blankActive && state.pages.length) return loadPage(state.pages.length - 1);
+    if (state.currentIndex > 0) { saveCurrentPageState(); loadPage(state.currentIndex - 1); }
+  });
+  el("nextBtn").addEventListener("click", () => {
+    if (state.blankActive) return;
+    if (state.currentIndex + 1 < state.pages.length) { saveCurrentPageState(); loadPage(state.currentIndex + 1); }
+    else showBlankStage();
+  });
+  el("removeBtn").addEventListener("click", () => {
+    if (state.blankActive) return state.pages.length ? loadPage(state.pages.length - 1) : null;
+    if (state.currentIndex < 0) return;
+    state.pages.splice(state.currentIndex, 1);
+    const nextStates = {};
+    Object.keys(state.pageStates).forEach(k => {
+      const i = Number(k);
+      if (i < state.currentIndex) nextStates[i] = state.pageStates[k];
+      else if (i > state.currentIndex) nextStates[i - 1] = state.pageStates[k];
+    });
+    state.pageStates = nextStates;
+    if (!state.pages.length) { state.currentIndex = -1; el("boardEditor").innerHTML = ""; showBlankStage(); }
+    else loadPage(Math.min(state.currentIndex, state.pages.length - 1));
+  });
+
+  el("playPauseBtn").addEventListener("click", () => {
+    const v = el("stageVideo");
+    if (v.paused) { v.play(); el("playPauseBtn").textContent = "⏸ Pause"; }
+    else { v.pause(); el("playPauseBtn").textContent = "▶ Play"; }
+  });
+
+  // --- Marking & Undo ---
+  function pushUndo() {
+    state.undoStack.push({ idx: state.currentIndex, html: el("readerText").innerHTML });
+    if (state.undoStack.length > 40) state.undoStack.shift();
+  }
+  function undoMarks() {
+    if (!state.undoStack.length) return;
+    const snap = state.undoStack.pop();
+    if (snap.idx !== state.currentIndex && snap.idx >= 0 && snap.idx < state.pages.length) {
+      saveCurrentPageState(); loadPage(snap.idx);
+    }
+    el("readerText").innerHTML = snap.html;
+  }
+  el("clearMarksBtn").addEventListener("click", () => {
+    if (state.blankActive || state.currentIndex < 0) return;
+    pushUndo();
+    el("readerText").querySelectorAll(".hl, .ul").forEach(sp => {
+      sp.replaceWith(document.createTextNode(sp.textContent));
+    });
+    el("readerText").normalize();
+  });
+
+  el("readerText").addEventListener("mouseup", e => {
+    if (state.blankActive || state.pages[state.currentIndex]?.type !== "txt") return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && el("readerText").contains(sel.anchorNode)) {
+      const text = sel.toString().trim();
+      if (!text) return;
+      pushUndo();
+      const range = sel.getRangeAt(0);
+      const span = document.createElement("span");
+      span.className = state.dragMode === "Underline" ? "ul" : "hl";
+      try {
+        range.surroundContents(span);
+      } catch {
+        span.textContent = text;
+        range.deleteContents();
+        range.insertNode(span);
+      }
+      sel.removeAllRanges();
+      if (state.dragMode === "Translate") {
+        if (!state.vocabOpen) toggleVocab();
+        translateAndAdd(text, text.includes(" "));
+      } else if (state.dragMode === "Wiki") {
+        if (!state.vocabOpen) toggleVocab();
+        fetchWikiAndAdd(text);
+      }
+      return;
+    }
+
+    // Click existing mark to erase
+    const target = e.target;
+    if (target.classList && (target.classList.contains("hl") || target.classList.contains("ul"))) {
+      pushUndo();
+      target.replaceWith(document.createTextNode(target.textContent));
+      el("readerText").normalize();
+      return;
+    }
+
+    // Click single word
+    if (document.caretRangeFromPoint) {
+      const cr = document.caretRangeFromPoint(e.clientX, e.clientY);
+      if (cr && cr.startContainer.nodeType === 3) {
+        const txt = cr.startContainer.textContent;
+        const pos = cr.startOffset;
+        let s = pos, end = pos;
+        while (s > 0 && /[A-Za-z'-]/.test(txt[s - 1])) s--;
+        while (end < txt.length && /[A-Za-z'-]/.test(txt[end])) end++;
+        const word = txt.slice(s, end).replace(/^['-]+|['-]+$/g, "");
+        if (word) {
+          pushUndo();
+          const wr = document.createRange();
+          wr.setStart(cr.startContainer, s);
+          wr.setEnd(cr.startContainer, end);
+          const sp = document.createElement("span");
+          sp.className = state.dragMode === "Underline" ? "ul" : "hl";
+          wr.surroundContents(sp);
+          if (state.dragMode === "Wiki") {
+            if (!state.vocabOpen) toggleVocab();
+            fetchWikiAndAdd(word);
+          } else if (state.dragMode === "Translate" || state.vocabOpen) {
+            if (!state.vocabOpen) toggleVocab();
+            translateAndAdd(word, false);
+          }
+        }
+      }
+    }
+  });
+
+  // --- Bengali Translation + Wikipedia Image Lookup ---
+  async function fetchBengali(query) {
+    const isSingle = !query.includes(" ");
+    const q = encodeURIComponent(isSingle ? query.toLowerCase() : query);
+    try {
+      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&dt=bd&dt=at&q=${q}`);
+      const data = await r.json();
+      const primary = (data[0] || []).map(s => s[0] || "").join("").trim();
+      const senses = [];
+      if (isSingle && Array.isArray(data[1])) {
+        data[1].forEach(entry => {
+          (entry[1] || []).forEach(m => { if (m && !senses.includes(m)) senses.push(m); });
+        });
+      }
+      if (senses.length) return senses.slice(0, 6).join(", ");
+      if (primary) return primary;
+    } catch {}
+    try {
+      const r2 = await fetch(`https://api.mymemory.translated.net/get?q=${q}&langpair=en|bn`);
+      const d2 = await r2.json();
+      return d2?.responseData?.translatedText || "(Offline)";
+    } catch {
+      return "(No internet connection)";
+    }
+  }
+
+  async function fetchWikipediaSummary(term) {
+    const clean = term.trim();
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`;
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const d = await r.json();
+    return {
+      title: d.title,
+      extract: d.extract || "",
+      img: d.originalimage?.source || d.thumbnail?.source || "",
+      pageUrl: d.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(clean)}`
+    };
+  }
+
+  function renderVocabCard(entry) {
+    const card = document.createElement("div");
+    card.className = "vocab-card";
+    if (entry.type === "wiki") {
+      card.innerHTML = `
+        <div class="vocab-en">📷 ${escapeHtml(entry.title)}</div>
+        <div class="wiki-card">
+          ${entry.img ? `<img src="${escapeHtml(entry.img)}" alt="${escapeHtml(entry.title)}" />` : `<div class="wiki-meta">(No image found on Wikipedia)</div>`}
+          <div class="wiki-meta">${escapeHtml(entry.extract.slice(0, 220))}${entry.extract.length > 220 ? "..." : ""} — <a href="${escapeHtml(entry.pageUrl)}" target="_blank" rel="noopener">Wikipedia</a></div>
+        </div>`;
+    } else if (entry.type === "phrase") {
+      card.innerHTML = `
+        <div class="vocab-en">“${escapeHtml(entry.english)}”</div>
+        <div class="vocab-bn">→ ${escapeHtml(entry.bengali)}</div>`;
+    } else {
+      card.innerHTML = `
+        <div class="vocab-en">${escapeHtml(entry.english)}</div>
+        <div class="vocab-bn">${escapeHtml(entry.bengali)}</div>`;
+    }
+    el("vocabList").appendChild(card);
+    el("vocabList").scrollTop = el("vocabList").scrollHeight;
+  }
+
+  async function translateAndAdd(text, isSentence) {
+    const key = text.trim().toLowerCase();
+    const en = isSentence ? text.trim() : text.trim().charAt(0).toUpperCase() + text.trim().slice(1);
+    const bn = state.vocabCache[key] || await fetchBengali(text.trim());
+    state.vocabCache[key] = bn;
+    const entry = { type: isSentence ? "phrase" : "word", english: en, bengali: bn };
+    state.vocabEntries.push(entry);
+    renderVocabCard(entry);
+  }
+
+  async function fetchWikiAndAdd(term) {
+    try {
+      const info = await fetchWikipediaSummary(term);
+      if (!info) {
+        renderVocabCard({ type: "wiki", title: term, img: "", extract: "No Wikipedia article found.", pageUrl: "#" });
+        return;
+      }
+      renderVocabCard({ type: "wiki", ...info });
+    } catch {
+      renderVocabCard({ type: "wiki", title: term, img: "", extract: "Could not reach Wikipedia.", pageUrl: "#" });
+    }
+  }
+
+  el("manualTranslateBtn").addEventListener("click", () => {
+    const v = el("manualWordInput").value.trim();
+    if (!v) return;
+    el("manualWordInput").value = "";
+    translateAndAdd(v, v.includes(" "));
+  });
+  el("manualWikiBtn").addEventListener("click", () => {
+    const v = el("manualWordInput").value.trim();
+    if (!v) return;
+    el("manualWordInput").value = "";
+    fetchWikiAndAdd(v);
+  });
+  el("manualWordInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") el("manualTranslateBtn").click();
+  });
+
+  el("copyVocabBtn").addEventListener("click", () => {
+    const txt = state.vocabEntries.map(it => it.type === "phrase" ? `“${it.english}”\n→ ${it.bengali}` : `${it.english} - ${it.bengali}`).join("\n\n");
+    navigator.clipboard.writeText(txt).then(() => alert("Vocabulary copied to clipboard!"));
+  });
+  el("clearVocabBtn").addEventListener("click", () => {
+    state.vocabEntries = [];
+    el("vocabList").innerHTML = "";
+  });
+
+  // --- Board Helpers ---
+  el("clearBoardBtn").addEventListener("click", () => {
+    el("boardEditor").innerHTML = "";
+    if (state.pageStates[state.currentIndex]) state.pageStates[state.currentIndex].boardHtml = "";
+  });
+  el("pasteBoardBtn").addEventListener("click", async () => {
+    const txt = await navigator.clipboard.readText().catch(() => "");
+    if (!txt) return;
+    if (!state.boardOpen) toggleBoard();
+    el("boardEditor").focus();
+    document.execCommand("insertText", false, txt);
+  });
+
+  // --- Export Modal ---
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+  function downloadFile(name, content, mime) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    a.download = name; a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  el("exportMarkedBtn").addEventListener("click", () => {
+    if (state.blankActive || state.pages[state.currentIndex]?.type !== "txt") return alert("Load or paste a text page first.");
+    state.exportMode = "marked";
+    el("exportModalTitle").textContent = "Export Marked Notes";
+    el("exportModal").classList.remove("hidden");
+  });
+  el("exportVocabBtn").addEventListener("click", () => {
+    if (!state.vocabEntries.length) return alert("No vocabulary entries to export yet.");
+    state.exportMode = "vocab";
+    el("exportModalTitle").textContent = "Export Word Meanings";
+    el("exportModal").classList.remove("hidden");
+  });
+  el("closeExportModal").addEventListener("click", () => el("exportModal").classList.add("hidden"));
+  el("exportModal").querySelectorAll("[data-fmt]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const fmt = btn.dataset.fmt;
+      el("exportModal").classList.add("hidden");
+      const base = (state.pages[state.currentIndex]?.title || "Notes").replace(/\.[^.]+$/, "");
+      if (fmt === "print") return window.print();
+
+      if (state.exportMode === "marked") {
+        const inner = el("readerText").innerHTML;
+        const plain = el("readerText").innerText;
+        if (fmt === "txt") downloadFile(`${base}_Marked.txt`, plain, "text/plain");
+        else if (fmt === "xml") downloadFile(`${base}_Marked.xml`, `<?xml version="1.0" encoding="utf-8"?><marked_document title="${escapeHtml(base)}"><![CDATA[${plain}]]></marked_document>`, "application/xml");
+        else downloadFile(`${base}_Marked.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(base)}</title><style>body{font-family:Georgia,serif;background:#EFECE6;padding:32px}.sheet{max-width:820px;margin:auto;background:#FAFAF9;padding:36px;line-height:1.75;font-size:19px}.hl{background:#FEF08A;color:#18181B}.ul{text-decoration:underline;text-decoration-color:#DC2626;text-decoration-thickness:2px}</style></head><body><div class="sheet">${inner}</div></body></html>`, "text/html");
+      } else {
+        if (fmt === "txt") downloadFile(`${base}_Meanings.txt`, state.vocabEntries.map((x,i)=>`${i+1}. ${x.english} — ${x.bengali}`).join("\n\n"), "text/plain");
+        else if (fmt === "xml") downloadFile(`${base}_Meanings.xml`, `<?xml version="1.0" encoding="utf-8"?><vocabulary_list>${state.vocabEntries.map(x=>`<entry><english>${escapeHtml(x.english)}</english><bengali>${escapeHtml(x.bengali)}</bengali></entry>`).join("")}</vocabulary_list>`, "application/xml");
+        else downloadFile(`${base}_Meanings.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(base)} — Meanings</title><style>body{font-family:Georgia,serif;background:#EFECE6;padding:32px}.card{background:#fff;border-left:4px solid #8B4A38;padding:12px 16px;margin-bottom:10px}.bn{color:#1E6B3B;font-family:"Nirmala UI",sans-serif}</style></head><body>${state.vocabEntries.map(x=>`<div class="card"><strong>${escapeHtml(x.english)}</strong><div class="bn">${escapeHtml(x.bengali)}</div></div>`).join("")}</body></html>`, "text/html");
+      }
+    });
+  });
+
+  // --- Clipboard Paste ---
+  document.addEventListener("paste", e => {
+    const active = document.activeElement;
+    if (["INPUT","TEXTAREA"].includes(active.tagName) || active === el("boardEditor")) return;
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (it.type.startsWith("image/")) {
+        const blob = it.getAsFile();
+        saveCurrentPageState();
+        state.pages.push({ type: "img", title: "Clipboard Image", url: URL.createObjectURL(blob) });
+        loadPage(state.pages.length - 1);
+        return;
+      }
+    }
+    const text = e.clipboardData?.getData("text/plain");
+    if (text && text.trim()) {
+      saveCurrentPageState();
+      state.pages.push({ type: "txt", title: `Pasted Text #${state.pages.length + 1}`, content: text });
+      loadPage(state.pages.length - 1);
+    }
+  });
+
+  // --- Keyboard Shortcuts ---
+  document.addEventListener("keydown", e => {
+    const typing = ["INPUT","TEXTAREA"].includes(document.activeElement.tagName) || document.activeElement === el("boardEditor");
+    if (e.ctrlKey && e.key.toLowerCase() === "o") { e.preventDefault(); el("fileInput").click(); }
+    else if (e.ctrlKey && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); undoMarks(); }
+    else if (e.ctrlKey && e.key === "ArrowRight") { e.preventDefault(); el("nextBtn").click(); }
+    else if (e.ctrlKey && e.key === "ArrowLeft") { e.preventDefault(); el("prevBtn").click(); }
+    else if (e.ctrlKey && (e.key === "+" || e.key === "=")) { e.preventDefault(); updateZoom(state.zoom + 0.2); }
+    else if (e.ctrlKey && e.key === "-") { e.preventDefault(); updateZoom(state.zoom - 0.2); }
+    else if (e.ctrlKey && e.key === "0") { e.preventDefault(); updateZoom(1.0); }
+    else if (e.key === "Delete" && !typing) { el("removeBtn").click(); }
+    else if (!typing && !e.ctrlKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === "c") toggleCheat();
+      else if (k === "v") toggleVocab();
+      else if (k === "b") toggleBoard();
+    }
+  });
+})();
+</script>
+</body>
+</html>
