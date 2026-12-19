@@ -68,9 +68,9 @@
     background: var(--ws-bg); color: var(--bar-fg);
   }
   .app { display: flex; flex-direction: column; height: 100vh; }
-  .app.locked { filter: blur(8px); pointer-events: none; user-select: none; }
+  .app.locked { filter: blur(10px); pointer-events: none; user-select: none; }
 
-  /* Power Recharge OTP Gate */
+  /* Super Saiyan Power-Recharge Gate */
   #gate-screen {
     position: fixed; inset: 0; z-index: 1200;
     display: flex; align-items: center; justify-content: center;
@@ -99,14 +99,10 @@
     opacity: 0;
   }
   .flash-overlay.go { animation: flash 0.55s ease-out forwards; }
-  @keyframes flash {
-    0% { opacity: 0.95; }
-    100% { opacity: 0; }
-  }
+  @keyframes flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
   .gate-card {
-    position: relative; z-index: 2;
-    width: min(430px, 92vw); padding: 32px 28px; border-radius: 24px;
-    background: rgba(20, 18, 24, 0.88);
+    position: relative; z-index: 2; width: min(440px, 92vw); padding: 32px 28px;
+    border-radius: 24px; background: rgba(20, 18, 24, 0.9);
     border: 1.5px solid rgba(255, 196, 61, 0.3);
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(12px); text-align: center; color: #fafaf9;
@@ -130,25 +126,10 @@
     text-transform: uppercase; color: #ffe97d; background: rgba(255, 174, 0, 0.12);
     border: 1px solid rgba(255, 174, 0, 0.35);
   }
-  .gate-card h1 { margin: 14px 0 6px; font-family: Georgia, serif; font-size: 24px; }
-  .gate-sub { margin: 0 0 20px; font-size: 13px; color: #a1a1aa; }
-  .pass-row { display: flex; gap: 8px; }
-  .pass-row input {
-    flex: 1; padding: 13px 16px; border-radius: 999px;
-    border: 1.5px solid rgba(255, 255, 255, 0.16);
-    background: rgba(0, 0, 0, 0.45); color: #fff;
-    font-size: 16px; letter-spacing: 0.22em; text-align: center; outline: none;
-  }
-  .pass-row input:focus { border-color: #ffae00; box-shadow: 0 0 0 3px rgba(255, 174, 0, 0.2); }
-  .power-btn {
-    padding: 13px 20px; border-radius: 999px; border: none; cursor: pointer;
-    font-weight: 700; font-size: 13px; color: #141008;
-    background: linear-gradient(135deg, #ffe97d 0%, #ffae00 55%, #ec5900 100%);
-    box-shadow: 0 8px 24px rgba(236, 89, 0, 0.35);
-  }
-  .power-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  .gate-card h1 { margin: 14px 0 8px; font-family: Georgia, serif; font-size: 24px; }
+  .gate-sub { margin: 0 0 18px; font-size: 13px; color: #a1a1aa; }
   .meter {
-    margin-top: 16px; height: 8px; border-radius: 999px; overflow: hidden;
+    height: 8px; border-radius: 999px; overflow: hidden;
     background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08);
   }
   .meter-fill {
@@ -156,7 +137,9 @@
     background: linear-gradient(90deg, #ec5900, #ffae00, #ffe97d);
     box-shadow: 0 0 16px #ffae00; transition: width 0.08s linear;
   }
-  .gate-status { margin-top: 10px; min-height: 18px; font-size: 12px; color: #ffe97d; }
+  .gate-status { margin-top: 12px; min-height: 20px; font-size: 12.5px; color: #ffe97d; }
+  .gate-status.denied { color: #f87171; }
+  .gate-actions { margin-top: 16px; display: flex; justify-content: center; gap: 8px; }
 
   /* Header */
   .header-bar {
@@ -359,21 +342,20 @@
 </style>
 </head>
 <body>
-<!-- Super Saiyan Power-Recharge OTP Gate -->
+<!-- Super Saiyan Power-Recharge Approval Gate -->
 <div id="flash" class="flash-overlay"></div>
 <div id="gate-screen">
   <canvas id="aura-canvas"></canvas>
   <div id="shockwave" class="shockwave"></div>
   <div class="gate-card">
-    <div class="gate-badge">⚡ Solo Access Gate</div>
+    <div class="gate-badge">⚡ Sheet Approval Gate</div>
     <h1>Promit Literature Studio</h1>
-    <p class="gate-sub">Enter your one-time password to charge up and unlock.</p>
-    <form id="gate-form" class="pass-row">
-      <input id="pass-input" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••••" required />
-      <button id="unlock-btn" class="power-btn" type="submit">Power Up</button>
-    </form>
+    <p class="gate-sub">Checking your Google account against the Users approval sheet...</p>
     <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
-    <div id="gate-status" class="gate-status"></div>
+    <div id="gate-status" class="gate-status">Verifying authorization...</div>
+    <div class="gate-actions">
+      <button id="retry-auth-btn" class="btn btn-nav hidden" type="button">Recheck Approval</button>
+    </div>
   </div>
 </div>
 
@@ -515,16 +497,14 @@
 
 <script>
 (() => {
-  // --- One-Time Password Gate ---
-  const ONE_TIME_PASSCODE = "78789898";
-  const OTP_USED_KEY = "promit_otp_used_" + ONE_TIME_PASSCODE;
+  // PASTE YOUR APPS SCRIPT WEB APP (/exec) URL HERE (leave "" if hosted inside Apps Script)
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzMgTH5C3kPXTY8ujY034UOurf77K6iV9i0mVPu7-vD2H-70xt8FeZrObmJcHT7VRg51Q/exec";
+
   const gateScreen = document.getElementById("gate-screen");
   const studioApp = document.getElementById("studio-app");
-  const gateForm = document.getElementById("gate-form");
-  const passInput = document.getElementById("pass-input");
-  const unlockBtn = document.getElementById("unlock-btn");
   const meterFill = document.getElementById("meter-fill");
   const gateStatus = document.getElementById("gate-status");
+  const retryBtn = document.getElementById("retry-auth-btn");
   const shockwave = document.getElementById("shockwave");
   const flash = document.getElementById("flash");
   const auraCanvas = document.getElementById("aura-canvas");
@@ -547,6 +527,7 @@
       color: Math.random() > 0.35 ? "#ffae00" : "#fff3a1"
     });
   }
+
   function drawLightning(intensity) {
     const cx = auraCanvas.width / 2, cy = auraCanvas.height / 2;
     const arcs = Math.floor(2 + intensity * 6);
@@ -568,6 +549,7 @@
     }
     auraCtx.restore();
   }
+
   function auraLoop() {
     auraCtx.clearRect(0, 0, auraCanvas.width, auraCanvas.height);
     const cx = auraCanvas.width / 2, cy = auraCanvas.height / 2;
@@ -599,10 +581,9 @@
     if (charging && !unlocked) {
       charge = Math.min(1, charge + 0.024);
       meterFill.style.width = Math.round(charge * 100) + "%";
-      gateStatus.textContent = `Charging aura... ${Math.round(charge * 100)}%`;
+      gateStatus.textContent = `Approved! Charging aura... ${Math.round(charge * 100)}%`;
       if (charge >= 1) {
         charging = false; unlocked = true;
-        localStorage.setItem(OTP_USED_KEY, "1");
         gateScreen.classList.remove("charging", "shake");
         shockwave.classList.add("burst");
         flash.classList.add("go");
@@ -617,24 +598,53 @@
   }
   auraLoop();
 
-  gateForm.addEventListener("submit", e => {
-    e.preventDefault();
-    if (charging || unlocked) return;
-    const code = passInput.value.trim();
-    if (code !== ONE_TIME_PASSCODE) {
-      gateStatus.textContent = "Invalid one-time password.";
-      passInput.select();
+  function handleApprovalResult(res) {
+    if (res && res.ok) {
+      charging = true;
+      charge = 0.08;
+      gateScreen.classList.add("charging", "shake");
+    } else {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = `Access Denied (${res ? res.email : "Unknown"}): ${res ? res.reason : "Not approved."}`;
+      retryBtn.classList.remove("hidden");
+    }
+  }
+
+  function runApprovalCheck() {
+    retryBtn.classList.add("hidden");
+    gateStatus.classList.remove("denied");
+    gateStatus.textContent = "Checking Users sheet...";
+
+    const cleanUrl = APPS_SCRIPT_URL.trim();
+    if (cleanUrl) {
+      fetch(`${cleanUrl}?action=checkApproval`, { method: "GET" })
+        .then(r => r.json())
+        .then(handleApprovalResult)
+        .catch(err => {
+          gateStatus.classList.add("denied");
+          gateStatus.textContent = "URL fetch failed (CORS/auth): " + (err && err.message ? err.message : String(err));
+          retryBtn.classList.remove("hidden");
+        });
       return;
     }
-    if (localStorage.getItem(OTP_USED_KEY) === "1") {
-      gateStatus.textContent = "This one-time password was already used on this browser.";
-      return;
+
+    if (window.google && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(handleApprovalResult)
+        .withFailureHandler(err => {
+          gateStatus.classList.add("denied");
+          gateStatus.textContent = "Server error: " + (err && err.message ? err.message : String(err));
+          retryBtn.classList.remove("hidden");
+        })
+        .checkApproval();
+    } else {
+      gateStatus.classList.add("denied");
+      gateStatus.textContent = "Paste APPS_SCRIPT_URL or deploy via Google Apps Script Web App.";
+      retryBtn.classList.remove("hidden");
     }
-    unlockBtn.disabled = true;
-    charging = true;
-    charge = 0.08;
-    gateScreen.classList.add("charging", "shake");
-  });
+  }
+  retryBtn.addEventListener("click", runApprovalCheck);
+  runApprovalCheck();
 
   // --- Literature Studio ---
   if (window.pdfjsLib) {
